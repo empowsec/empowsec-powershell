@@ -270,6 +270,8 @@ function Import-EmpowSecUser {
     .OUTPUTS
         EmpowSec.BulkUserResult
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'SendInvite',
+        Justification = 'Used by the nested Send-PendingBatch function, which the rule does not follow.')]
     [CmdletBinding(DefaultParameterSetName = 'Path', SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType('EmpowSec.BulkUserResult')]
     param(

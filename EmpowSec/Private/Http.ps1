@@ -34,6 +34,8 @@ function Send-EmpowSecHttpRequest {
         returned as StatusCode 0 with the exception in TransportError. (Exceptions caught inside a function
         still show up in -ErrorVariable on Windows PowerShell 5.1, so the normal paths avoid them.)
     #>
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseLiteralInitializerForHashtable', '',
+        Justification = 'Response headers use an ordinal case-insensitive comparer; @{} compares with the current culture (Turkish I).')]
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     param(
