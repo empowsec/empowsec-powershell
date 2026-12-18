@@ -51,4 +51,5 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --title $env:GITHUB_REF_NAME --notes "See CHANGELOG.md. Install: Install-Module EmpowSec -Scope CurrentUser"
+        run: |
+          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --title $env:GITHUB_REF_NAME --notes "See CHANGELOG.md. Install: Install-Module EmpowSec -Scope CurrentUser"
