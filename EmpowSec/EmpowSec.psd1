@@ -1,0 +1,69 @@
+@{
+    RootModule           = 'EmpowSec.psm1'
+    ModuleVersion        = '0.1.0'
+    CompatiblePSEditions = @('Desktop', 'Core')
+    GUID                 = '7482d883-19f5-4b5f-89dc-ee12d40e081d'
+    Author               = 'EmpowSec Corporation'
+    CompanyName          = 'EmpowSec Corporation'
+    Copyright            = '(c) 2026 EmpowSec Corporation. MIT License.'
+    Description          = 'Cmdlets for the EmpowSec Partner API and Company API: manage client companies, seats and users, import users in bulk, and pull training, phishing, risk score and mail-security governance reports. For IT administrators and MSPs. Works on Windows PowerShell 5.1 and PowerShell 7 on Windows, Linux and macOS.'
+    PowerShellVersion    = '5.1'
+    FormatsToProcess     = @('EmpowSec.Format.ps1xml')
+    FunctionsToExport    = @(
+        'Connect-EmpowSec'
+        'Disconnect-EmpowSec'
+        'Get-EmpowSecConnection'
+        'Get-EmpowSecCompany'
+        'New-EmpowSecCompany'
+        'Set-EmpowSecCompany'
+        'Remove-EmpowSecCompany'
+        'Suspend-EmpowSecCompany'
+        'Resume-EmpowSecCompany'
+        'Get-EmpowSecSeatSummary'
+        'Get-EmpowSecCompanySeat'
+        'Set-EmpowSecCompanySeat'
+        'Sync-EmpowSecCompanySeat'
+        'Get-EmpowSecCompanyUser'
+        'New-EmpowSecCompanyUser'
+        'Set-EmpowSecCompanyUser'
+        'Remove-EmpowSecCompanyUser'
+        'Get-EmpowSecUsageReport'
+        'Get-EmpowSecTrainingReport'
+        'Get-EmpowSecPhishingReport'
+        'Get-EmpowSecDeadAccount'
+        'Deny-EmpowSecDeadAccount'
+        'Restore-EmpowSecDeadAccount'
+        'Remove-EmpowSecDeadAccount'
+        'Get-EmpowSecUser'
+        'New-EmpowSecUser'
+        'Import-EmpowSecUser'
+        'Set-EmpowSecUser'
+        'Remove-EmpowSecUser'
+        'Get-EmpowSecUserTraining'
+        'Get-EmpowSecUserPhishingResult'
+        'Get-EmpowSecRiskScore'
+        'Get-EmpowSecGovernanceReport'
+        'Get-EmpowSecGovernanceEvidence'
+        'Get-EmpowSecCompliancePack'
+        'Get-EmpowSecComplianceControlEvidence'
+        'Get-EmpowSecSiemConnector'
+        'Test-EmpowSecSiemConnector'
+        'Get-EmpowSecEvidenceExport'
+        'New-EmpowSecEvidenceExport'
+    )
+    CmdletsToExport      = @()
+    VariablesToExport    = @()
+    AliasesToExport      = @(
+        'Get-EmpowSecCompanySeats'
+        'Set-EmpowSecCompanySeats'
+        'Sync-EmpowSecCompanySeats'
+    )
+    PrivateData          = @{
+        PSData = @{
+            Tags         = @('EmpowSec', 'SecurityAwareness', 'Phishing', 'PhishingSimulation', 'SecurityTraining', 'MSP', 'Partner', 'API', 'Compliance', 'Governance', 'MailSecurity', 'Windows', 'Linux', 'MacOS', 'PSEdition_Desktop', 'PSEdition_Core')
+            LicenseUri   = 'https://github.com/empowsec/empowsec-powershell/blob/main/LICENSE'
+            ProjectUri   = 'https://github.com/empowsec/empowsec-powershell'
+            ReleaseNotes = 'https://github.com/empowsec/empowsec-powershell/blob/main/CHANGELOG.md'
+        }
+    }
+}

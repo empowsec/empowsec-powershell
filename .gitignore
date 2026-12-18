@@ -1,0 +1,20 @@
+# Test output
+testResults.xml
+coverage.xml
+
+# Local secrets and environment files
+.env
+.env.*
+*.secret
+*.pfx
+*.key
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Build output
+out/
