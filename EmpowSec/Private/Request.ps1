@@ -194,6 +194,7 @@ function ConvertTo-EmpowSecErrorRecord {
         403 { [System.Management.Automation.ErrorCategory]::PermissionDenied }
         404 { [System.Management.Automation.ErrorCategory]::ObjectNotFound }
         409 { [System.Management.Automation.ErrorCategory]::ResourceExists }
+        410 { [System.Management.Automation.ErrorCategory]::ResourceUnavailable }
         422 { [System.Management.Automation.ErrorCategory]::InvalidData }
         429 { [System.Management.Automation.ErrorCategory]::LimitsExceeded }
         default {
@@ -229,6 +230,18 @@ function ConvertTo-EmpowSecErrorRecord {
             if ($message -match 'Missing required scope: (\S+)') { "Give the API key or OAuth client the scope '$($Matches[1])'." }
             elseif ($code -eq 'API_NOT_INCLUDED') { 'API access is not part of the plan. Contact your EmpowSec administrator or partner.' }
             else { 'Check the scopes of the credential and that API access is enabled for the account.' }
+        }
+        409 {
+            if ($code -eq 'EXPORT_NOT_READY') { 'The evidence export is pending or failed. Check its status with Get-EmpowSecEvidenceExport.' }
+            else { $null }
+        }
+        410 {
+            if ($code -like 'EXPORT_*') { 'The evidence export is no longer available. Create a new one with New-EmpowSecEvidenceExport.' }
+            else { $null }
+        }
+        422 {
+            if ($code -eq 'SIEM_CONNECTOR_LIMIT_REACHED') { 'Your organization has the most SIEM connectors it can have. Remove one with Remove-EmpowSecSiemConnector before adding another.' }
+            else { $null }
         }
         429 { 'The rate limit is 60 requests a minute per credential. Wait and try again, or raise -MaximumRetryCount on Connect-EmpowSec.' }
         default { $null }
@@ -321,7 +334,8 @@ function Invoke-EmpowSecRequest {
         Returns the parsed JSON body of a successful response. On an error response, writes an ErrorRecord
         to $Cmdlet (non-terminating, so -ErrorAction decides) and returns $null. With -IncludeResponse the
         result is an object with StatusCode, Headers and Body, and statuses listed in -AllowStatus are
-        returned instead of written as errors.
+        returned instead of written as errors. With -RawContent a successful response is returned as an object
+        with StatusCode, Headers and Content (the body as an unchanged byte array), for file downloads.
     #>
     [CmdletBinding()]
     param(
@@ -354,7 +368,9 @@ function Invoke-EmpowSecRequest {
 
         [string] $OperationId,
 
-        [switch] $Terminating
+        [switch] $Terminating,
+
+        [switch] $RawContent
     )
 
     $uri = Join-EmpowSecUri -BaseUri $Connection.BaseUri -Path $Path -PathParameter $PathParameter -Query $Query
@@ -398,7 +414,10 @@ function Invoke-EmpowSecRequest {
         }
         Write-Debug ('Request headers: ' + ($redacted -join '; '))
 
-        $response = Send-EmpowSecHttpRequest -Method $Method -Uri $uri -Headers $headers -Body $json -TimeoutSec ([int] $Connection.TimeoutSec)
+        $sendParameters = @{ Method = $Method; Uri = $uri; Headers = $headers; Body = $json; TimeoutSec = [int] $Connection.TimeoutSec }
+        if ($RawContent) { $sendParameters['AsBytes'] = $true }
+        $response = Send-EmpowSecHttpRequest @sendParameters
+        $sendParameters = $null
         $headers = $null
 
         $transportError = $null
@@ -430,6 +449,14 @@ function Invoke-EmpowSecRequest {
         if ($null -ne $remaining -and -not $Anonymous) { $Connection.RateLimitRemaining = [int] $remaining }
 
         $status = [int] $response.StatusCode
+
+        if ($RawContent -and $status -ge 200 -and $status -lt 300) {
+            $bytes = $null
+            if ($null -ne $response.PSObject.Properties['ContentBytes']) { $bytes = [byte[]] $response.ContentBytes }
+            if ($null -eq $bytes) { $bytes = [System.Text.Encoding]::UTF8.GetBytes([string] $response.Content) }
+            return [pscustomobject]@{ StatusCode = $status; Headers = $response.Headers; Content = $bytes }
+        }
+
         $parsed = ConvertFrom-EmpowSecJson -Content $response.Content
 
         if ($status -ge 200 -and $status -lt 300) {
@@ -492,7 +519,9 @@ function Invoke-EmpowSecOperation {
 
         [int[]] $AllowStatus = @(),
 
-        [switch] $IncludeResponse
+        [switch] $IncludeResponse,
+
+        [switch] $RawContent
     )
 
     $operation = $script:EmpowSecOperationIndex[$OperationId]
@@ -503,7 +532,7 @@ function Invoke-EmpowSecOperation {
 
     Invoke-EmpowSecRequest -Cmdlet $Cmdlet -Connection $connection -Method $operation.Method -Path $operation.Path `
         -PathParameter $PathParameter -Query $Query -Body $Body -AllowStatus $AllowStatus -IncludeResponse:$IncludeResponse `
-        -OperationId $OperationId
+        -OperationId $OperationId -RawContent:$RawContent
 }
 
 function Assert-EmpowSecApi {

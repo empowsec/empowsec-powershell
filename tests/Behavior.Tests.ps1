@@ -487,6 +487,15 @@ Describe 'EmpowSec module behaviour' {
             Set-EmpowSecUser -Id 42 -Department 'Finance' -WhatIf
             $null = Import-EmpowSecUser -InputObject @(@{ name = 'Jane Example'; email = 'jane@example.com' }) -WhatIf
             $null = New-EmpowSecEvidenceExport -WhatIf
+            $null = New-EmpowSecSiemConnector -Name 'Example' -Type webhook -EndpointUrl 'https://soc.example.com/hooks/abc' -WhatIf
+            Set-EmpowSecSiemConnector -Id 7 -EndpointUrl 'https://soc.example.com/hooks/new' -WhatIf
+            Remove-EmpowSecSiemConnector -Id 7 -WhatIf
+            Suspend-EmpowSecSiemConnector -Id 7 -WhatIf
+            Resume-EmpowSecSiemConnector -Id 7 -WhatIf
+            $null = Test-EmpowSecSiemConnector -Id 7 -WhatIf
+            $null = Restart-EmpowSecSiemDelivery -ConnectorId 7 -WhatIf
+            $null = Save-EmpowSecEvidenceExport -Id 16 -Path (Join-Path $TestDrive 'whatif.json') -WhatIf
+            Assert-False (Test-Path (Join-Path $TestDrive 'whatif.json'))
             Disconnect-EmpowSec
             Connect-EmpowSecTest -Api Partner
             Remove-EmpowSecCompany -Id 101 -WhatIf
@@ -555,6 +564,11 @@ Describe 'EmpowSec module behaviour' {
             Connect-EmpowSecTest
             $export = New-EmpowSecEvidenceExport -From '2026-11-01' -To '2026-12-01' -PackId 3
             Assert-Equal '{"from":"2026-11-01","to":"2026-12-01","pack_id":3}' @(Get-EmpowSecMockRequest)[0].Body
+            Assert-Equal 'ready' $export.status
+
+            Reset-EmpowSecMockServer
+            $null = New-EmpowSecEvidenceExport -From ([datetime]::new(2026, 12, 1, 10, 0, 0, [DateTimeKind]::Utc)) -To '2026-12-01'
+            Assert-Equal '{"from":"2026-12-01T10:00:00Z","to":"2026-12-01"}' @(Get-EmpowSecMockRequest)[0].Body
             Assert-Equal 'ready' $export.status
         }
 
@@ -634,9 +648,12 @@ Describe 'EmpowSec module behaviour' {
         It 'reports SIEM connector test results and pipes connectors' {
             Connect-EmpowSecTest
             $result = Get-EmpowSecSiemConnector | Test-EmpowSecSiemConnector
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7/test' @(Get-EmpowSecMockRequest)[1].Path
+            Assert-Equal 'EmpowSec.SiemConnectorTestResult' $result.PSObject.TypeNames[0]
             Assert-Equal 7 $result.ConnectorId
             Assert-Equal $true $result.Passed
-            Assert-Equal 202 $result.status
+            Assert-Equal 200 $result.status
+            Assert-Null $result.error_code
         }
 
         It 'pipes compliance controls into their evidence' {
@@ -656,6 +673,241 @@ Describe 'EmpowSec module behaviour' {
             Assert-Equal 'EmpowSec.VoicePhishingReport' (Get-EmpowSecPhishingReport -Channel Voice).PSObject.TypeNames[0]
             Assert-Equal 500 (Get-EmpowSecUsageReport).summary.total_pool
             Assert-Equal 200 (Get-EmpowSecSeatSummary).available_to_allocate
+        }
+    }
+
+    Context 'SIEM connectors' {
+        It 'lists and gets connectors with their masked address and last test' {
+            Connect-EmpowSecTest
+            $connector = @(Get-EmpowSecSiemConnector)[0]
+            Assert-Equal 'EmpowSec.SiemConnector' $connector.PSObject.TypeNames[0]
+            Assert-Equal 'splunk.example.com:8088' $connector.endpoint_host
+            Assert-Equal $true $connector.endpoint_url_masked
+            Assert-Equal 'passed' $connector.LastTestStatus
+            Assert-True ($connector.last_test.at -is [datetime]) 'last_test.at is a DateTime.'
+
+            $one = $connector | Get-EmpowSecSiemConnector
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7' @(Get-EmpowSecMockRequest)[1].Path
+            Assert-Equal 'failing' $one.status
+            Assert-Equal 41 $one.backlog_count
+
+            $health = @(Get-EmpowSecSiemConnectorHealth)[0]
+            Assert-Equal 'EmpowSec.SiemConnectorHealth' $health.PSObject.TypeNames[0]
+        }
+
+        It 'creates a connector with secrets from SecureString values and the filters' {
+            Connect-EmpowSecTest
+            $connector = New-EmpowSecSiemConnector -Name 'Splunk production' -Type splunk_hec -EndpointUrl 'https://splunk.example.com:8088/services/collector/event' `
+                -Token (New-EmpowSecTestSecureString 'EXAMPLE-hec-token') -SigningSecret (New-EmpowSecTestSecureString 'EXAMPLE-signing-secret-0001') -Severity warning, critical -Verbose 4>&1 |
+                Where-Object { $_ -isnot [System.Management.Automation.VerboseRecord] -or $_.Message -cmatch 'EXAMPLE-' }
+            $request = @(Get-EmpowSecMockRequest)[0]
+            Assert-Equal 'POST' $request.Method
+            Assert-Equal '/api/v1/company/governance/siem-connectors' $request.Path
+            Assert-Equal '{"name":"Splunk production","type":"splunk_hec","endpoint_url":"https://splunk.example.com:8088/services/collector/event","token":"EXAMPLE-hec-token","signing_secret":"EXAMPLE-signing-secret-0001","filters":{"severities":["warning","critical"]}}' $request.Body
+            Assert-Equal 1 @($connector).Count 'No verbose message carries a secret.'
+            Assert-Equal 'EmpowSec.SiemConnector' @($connector)[0].PSObject.TypeNames[0]
+        }
+
+        It 'reports the connector limit with its code' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -StatusCode 422 -Body @{ message = 'Your organization already has 10 SIEM connectors.'; error = @{ code = 'SIEM_CONNECTOR_LIMIT_REACHED'; message = 'Your organization already has 10 SIEM connectors.' } }
+            $errors = $null
+            $null = New-EmpowSecSiemConnector -Name 'Eleventh' -Type webhook -EndpointUrl 'https://soc.example.com/hooks/x' -ErrorVariable errors -ErrorAction SilentlyContinue
+            Assert-Equal 'SIEM_CONNECTOR_LIMIT_REACHED,New-EmpowSecSiemConnector' $errors[0].FullyQualifiedErrorId
+            Assert-Match 'Remove-EmpowSecSiemConnector' $errors[0].ErrorDetails.RecommendedAction
+        }
+
+        It 'refuses an address that is not HTTPS before sending' {
+            Connect-EmpowSecTest
+            $null = Assert-Throws { New-EmpowSecSiemConnector -Name 'Plain' -Type webhook -EndpointUrl 'http://soc.example.com/hooks/x' }
+            Assert-Equal 0 @(Get-EmpowSecMockRequest).Count
+        }
+
+        It 'changes only the given fields, removes secrets and clears a filter with an empty list' {
+            Connect-EmpowSecTest
+            $connector = Set-EmpowSecSiemConnector -Id 7 -Name 'Splunk EU' -RemoveSigningSecret -Capability @() -PassThru
+            $request = @(Get-EmpowSecMockRequest)[0]
+            Assert-Equal 'PATCH' $request.Method
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7' $request.Path
+            Assert-Equal '{"name":"Splunk EU","remove_signing_secret":true,"filters":{"capabilities":[]}}' $request.Body
+            Assert-Equal 'EmpowSec.SiemConnector' $connector.PSObject.TypeNames[0]
+        }
+
+        It 'refuses a new address without the saved credential' {
+            Connect-EmpowSecTest
+            $errors = $null
+            Set-EmpowSecSiemConnector -Id 7 -EndpointUrl 'https://splunk-eu.example.com:8088/services/collector/event' -ErrorVariable errors -ErrorAction SilentlyContinue
+            Assert-Equal 'CredentialRequired,Set-EmpowSecSiemConnector' $errors[0].FullyQualifiedErrorId
+            Assert-Match '-Token' $errors[0].Exception.Message
+            $requests = @(Get-EmpowSecMockRequest)
+            Assert-Equal 1 $requests.Count
+            Assert-Equal 'GET' $requests[0].Method
+        }
+
+        It 'sends a new address with the credential' {
+            Connect-EmpowSecTest
+            Set-EmpowSecSiemConnector -Id 7 -EndpointUrl 'https://splunk-eu.example.com:8088/services/collector/event' -Token (New-EmpowSecTestSecureString 'EXAMPLE-new-token')
+            $requests = @(Get-EmpowSecMockRequest)
+            Assert-Equal 1 $requests.Count
+            Assert-Equal '{"endpoint_url":"https://splunk-eu.example.com:8088/services/collector/event","token":"EXAMPLE-new-token"}' $requests[0].Body
+        }
+
+        It 'sends a new address of a connector without a credential' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -Body @{ data = @{ id = 8; type = 'webhook'; credentials = @{ authorization_set = $false; signing_secret_set = $true } } } -When { param($r) $r.Method -eq 'GET' }
+            Set-EmpowSecSiemConnector -Id 8 -EndpointUrl 'https://soc.example.com/hooks/new'
+            $requests = @(Get-EmpowSecMockRequest)
+            Assert-Equal 2 $requests.Count
+            Assert-Equal 'PATCH' $requests[1].Method
+        }
+
+        It 'refuses an update without fields' {
+            Connect-EmpowSecTest
+            $errors = $null
+            Set-EmpowSecSiemConnector -Id 7 -ErrorVariable errors -ErrorAction SilentlyContinue
+            Assert-Equal 'NothingToChange,Set-EmpowSecSiemConnector' $errors[0].FullyQualifiedErrorId
+            Assert-Equal 0 @(Get-EmpowSecMockRequest).Count
+        }
+
+        It 'deletes, pauses and resumes connectors' {
+            Connect-EmpowSecTest
+            $removed = Remove-EmpowSecSiemConnector -Id 7 -Confirm:$false
+            Assert-Null $removed
+            $paused = Suspend-EmpowSecSiemConnector -Id 7 -Force -PassThru
+            Resume-EmpowSecSiemConnector -Id 7
+            $requests = @(Get-EmpowSecMockRequest)
+            Assert-Equal 'DELETE' $requests[0].Method
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7' $requests[0].Path
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7/pause' $requests[1].Path
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7/resume' $requests[2].Path
+            Assert-Equal 'EmpowSec.SiemConnector' $paused.PSObject.TypeNames[0]
+        }
+
+        It 'returns a failed test with its error code' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -Body @{ data = @{ ok = $false; status = $null; body = 'Could not connect to the endpoint (error 7)'; error = 'Could not connect to the endpoint (error 7)'; error_code = 'NO_RESPONSE'; event_id = '01JEXAMPLEULID0000000000000'; event_type = 'governance.siem_test'; tested_at = '2026-12-18T10:00:00.000000Z' } }
+            $result = Test-EmpowSecSiemConnector -Id 7
+            Assert-Equal $false $result.Passed
+            Assert-Equal 'NO_RESPONSE' $result.error_code
+            Assert-Null $result.status
+            Assert-True ($result.tested_at -is [datetime]) 'tested_at is a DateTime.'
+        }
+
+        It 'lists deliveries with filters and retries them one by one or all at once' {
+            Connect-EmpowSecTest
+            $deliveries = @(Get-EmpowSecSiemDelivery -ConnectorId 7 -Status dead_letter -Limit 20)
+            $request = @(Get-EmpowSecMockRequest)[0]
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7/deliveries' $request.Path
+            Assert-Equal 'dead_letter' $request.Query['status']
+            Assert-Equal '20' $request.Query['limit']
+            Assert-Equal 'EmpowSec.SiemDelivery' $deliveries[0].PSObject.TypeNames[0]
+
+            Reset-EmpowSecMockServer
+            $one = $deliveries | Restart-EmpowSecSiemDelivery
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7/deliveries/9001/retry' @(Get-EmpowSecMockRequest)[0].Path
+            Assert-Equal 'EmpowSec.SiemRetryResult' $one.PSObject.TypeNames[0]
+            Assert-Equal 9001 $one.DeliveryId
+            Assert-Equal 3 $one.Retried
+
+            Reset-EmpowSecMockServer
+            $all = Get-EmpowSecSiemConnector | ForEach-Object { Restart-EmpowSecSiemDelivery -ConnectorId $_.id }
+            Assert-Equal '/api/v1/company/governance/siem-connectors/7/deliveries/retry' @(Get-EmpowSecMockRequest)[1].Path
+            Assert-Null $all.DeliveryId
+        }
+    }
+
+    Context 'Save-EmpowSecEvidenceExport' {
+        BeforeEach {
+            # Bytes that a JSON round trip would change: CRLF, a BOM-free UTF-8 umlaut, key order and spacing.
+            $global:EmpowSecTestBundle = [byte[]] (@(0x7B, 0x0D, 0x0A, 0x20, 0x20, 0x22, 0x7A, 0x22, 0x3A, 0x20, 0x22, 0xC3, 0xA4, 0x22, 0x2C, 0x22, 0x61, 0x22, 0x3A, 0x31, 0x2E, 0x30, 0x0D, 0x0A, 0x7D, 0x0A))
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            $global:EmpowSecTestBundleHash = -join ($sha.ComputeHash($global:EmpowSecTestBundle) | ForEach-Object { $_.ToString('x2') })
+            $sha.Dispose()
+            $global:EmpowSecTestExportFolder = Join-Path $TestDrive ('exports-' + [guid]::NewGuid().ToString('n'))
+            $null = New-Item -ItemType Directory -Path $global:EmpowSecTestExportFolder
+        }
+
+        It 'writes the exact bytes and checks the checksum' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -Bytes $global:EmpowSecTestBundle -Headers @{ 'X-EmpowSec-Checksum-SHA256' = $global:EmpowSecTestBundleHash.ToUpperInvariant(); 'Content-Disposition' = 'attachment; filename=empowsec-evidence-export-16-2026-11-30.json' }
+            $target = Join-Path $global:EmpowSecTestExportFolder 'bundle.json'
+            $result = Save-EmpowSecEvidenceExport -Id 16 -Path $target
+            $request = @(Get-EmpowSecMockRequest)[0]
+            Assert-Equal 'GET' $request.Method
+            Assert-Equal '/api/v1/company/governance/evidence-exports/16/download' $request.Path
+            $written = [System.IO.File]::ReadAllBytes($target)
+            Assert-Equal $global:EmpowSecTestBundle.Length $written.Length
+            Assert-True ([System.Linq.Enumerable]::SequenceEqual([byte[]] $global:EmpowSecTestBundle, [byte[]] $written)) 'The file has the downloaded bytes.'
+            Assert-Equal 'EmpowSec.EvidenceExportFile' $result.PSObject.TypeNames[0]
+            Assert-Equal $true $result.Verified
+            Assert-Equal $global:EmpowSecTestBundleHash $result.Sha256
+            Assert-Equal $target $result.Path
+        }
+
+        It 'names the file after the API when the path is a folder' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -Bytes $global:EmpowSecTestBundle -Headers @{ 'X-EmpowSec-Checksum-SHA256' = $global:EmpowSecTestBundleHash; 'Content-Disposition' = 'attachment; filename="empowsec-evidence-export-16-2026-11-30.json"' }
+            $result = [pscustomobject]@{ id = 16; status = 'ready' } | Save-EmpowSecEvidenceExport -Path $global:EmpowSecTestExportFolder
+            Assert-Equal (Join-Path $global:EmpowSecTestExportFolder 'empowsec-evidence-export-16-2026-11-30.json') $result.Path
+            Assert-True (Test-Path -LiteralPath $result.Path)
+        }
+
+        It 'writes nothing when the checksum does not match' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -Bytes $global:EmpowSecTestBundle -Headers @{ 'X-EmpowSec-Checksum-SHA256' = ('0' * 64) }
+            $target = Join-Path $global:EmpowSecTestExportFolder 'bad.json'
+            $errors = $null
+            $result = Save-EmpowSecEvidenceExport -Id 16 -Path $target -ErrorVariable errors -ErrorAction SilentlyContinue
+            Assert-Null $result
+            Assert-Equal 'ChecksumMismatch,Save-EmpowSecEvidenceExport' $errors[0].FullyQualifiedErrorId
+            Assert-False (Test-Path -LiteralPath $target) 'No file is written.'
+        }
+
+        It 'writes nothing when the checksum header is missing' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -Bytes $global:EmpowSecTestBundle
+            $target = Join-Path $global:EmpowSecTestExportFolder 'unchecked.json'
+            $errors = $null
+            $null = Save-EmpowSecEvidenceExport -Id 16 -Path $target -ErrorVariable errors -ErrorAction SilentlyContinue
+            Assert-Equal 'ChecksumMissing,Save-EmpowSecEvidenceExport' $errors[0].FullyQualifiedErrorId
+            Assert-False (Test-Path -LiteralPath $target)
+        }
+
+        It 'keeps an existing file unless -Force is given' {
+            Connect-EmpowSecTest
+            $target = Join-Path $global:EmpowSecTestExportFolder 'existing.json'
+            [System.IO.File]::WriteAllText($target, 'old')
+            $errors = $null
+            $null = Save-EmpowSecEvidenceExport -Id 16 -Path $target -ErrorVariable errors -ErrorAction SilentlyContinue
+            Assert-Equal 'FileExists,Save-EmpowSecEvidenceExport' $errors[0].FullyQualifiedErrorId
+            Assert-Equal 0 @(Get-EmpowSecMockRequest).Count 'Nothing is downloaded.'
+            Assert-Equal 'old' ([System.IO.File]::ReadAllText($target))
+
+            Add-EmpowSecMockResponse -Bytes $global:EmpowSecTestBundle -Headers @{ 'X-EmpowSec-Checksum-SHA256' = $global:EmpowSecTestBundleHash }
+            $result = Save-EmpowSecEvidenceExport -Id 16 -Path $target -Force
+            Assert-Equal $true $result.Verified
+            Assert-Equal $global:EmpowSecTestBundle.Length ([System.IO.File]::ReadAllBytes($target)).Length
+        }
+
+        It 'reports an export that is not ready or has expired' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -StatusCode 409 -Body @{ message = 'This evidence export is not ready for download.'; error = @{ code = 'EXPORT_NOT_READY'; message = 'This evidence export is not ready for download.' } }
+            Add-EmpowSecMockResponse -StatusCode 410 -Body @{ message = 'This evidence export has expired. Create a new export.'; error = @{ code = 'EXPORT_EXPIRED'; message = 'This evidence export has expired. Create a new export.' } }
+            Add-EmpowSecMockResponse -StatusCode 410 -Body @{ message = 'The file of this evidence export is no longer available. Create a new export.'; error = @{ code = 'EXPORT_FILE_UNAVAILABLE'; message = 'The file of this evidence export is no longer available. Create a new export.' } }
+            $target = Join-Path $global:EmpowSecTestExportFolder 'missing.json'
+            $errors = $null
+            foreach ($i in 1..3) { $null = Save-EmpowSecEvidenceExport -Id 16 -Path $target -ErrorVariable +errors -ErrorAction SilentlyContinue }
+            Assert-Equal @('EXPORT_NOT_READY,Save-EmpowSecEvidenceExport', 'EXPORT_EXPIRED,Save-EmpowSecEvidenceExport', 'EXPORT_FILE_UNAVAILABLE,Save-EmpowSecEvidenceExport') @($errors | ForEach-Object { $_.FullyQualifiedErrorId })
+            Assert-Equal 'ResourceUnavailable' ([string] $errors[1].CategoryInfo.Category)
+            Assert-Match 'New-EmpowSecEvidenceExport' $errors[2].ErrorDetails.RecommendedAction
+            Assert-Equal 3 @(Get-EmpowSecMockRequest).Count 'A 409 or 410 is not retried.'
+            Assert-False (Test-Path -LiteralPath $target)
+        }
+
+        It 'throws with -ErrorAction Stop' {
+            Connect-EmpowSecTest
+            Add-EmpowSecMockResponse -StatusCode 404 -Body @{ message = 'Evidence export not found.'; error = @{ code = 'NOT_FOUND'; message = 'Evidence export not found.' } }
+            $null = Assert-Throws { Save-EmpowSecEvidenceExport -Id 999 -Path (Join-Path $global:EmpowSecTestExportFolder 'x.json') -ErrorAction Stop } -ErrorId 'NOT_FOUND'
         }
     }
 

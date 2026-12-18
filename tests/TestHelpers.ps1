@@ -177,7 +177,7 @@ function global:Initialize-EmpowSecMockServer {
             if (@('get', 'post', 'put', 'patch', 'delete') -notcontains $methodProperty.Name) { continue }
             $operation = $methodProperty.Value
             $status = $null
-            foreach ($candidate in '200', '201', '202') {
+            foreach ($candidate in '200', '201', '202', '204') {
                 if ($null -ne $operation.responses.PSObject.Properties[$candidate]) { $status = $candidate; break }
             }
             $routes.Add([pscustomobject]@{
@@ -207,13 +207,15 @@ function global:Reset-EmpowSecMockServer {
 
 function global:Add-EmpowSecMockResponse {
     <#
-    Queues the answer to the next request. -Body is converted to JSON; -Content is sent as is. -When
+    Queues the answer to the next request. -Body is converted to JSON; -Content is sent as is; -Bytes is
+    sent as is as the raw body (downloads), with Content holding the same bytes as UTF-8 text. -When
     (a script block getting the recorded request) limits the answer to matching requests.
     #>
     param(
         [int] $StatusCode = 200,
         $Body,
         [string] $Content,
+        [byte[]] $Bytes,
         [hashtable] $Headers = @{},
         [scriptblock] $When,
         [switch] $Throw,
@@ -223,6 +225,7 @@ function global:Add-EmpowSecMockResponse {
             StatusCode   = $StatusCode
             Body         = $Body
             Content      = $Content
+            Bytes        = $Bytes
             Headers      = $Headers
             When         = $When
             Throw        = $Throw.IsPresent
@@ -286,7 +289,12 @@ function global:Invoke-EmpowSecMockServer {
         foreach ($key in $scripted.Headers.Keys) { $responseHeaders[$key] = [string] $scripted.Headers[$key] }
         $content = $scripted.Content
         if ($null -ne $scripted.Body) { $content = ConvertTo-Json -InputObject $scripted.Body -Depth 20 -Compress }
-        return [pscustomobject]@{ StatusCode = $scripted.StatusCode; Headers = $responseHeaders; Content = $content; TransportError = $null }
+        $answer = [pscustomobject]@{ StatusCode = $scripted.StatusCode; Headers = $responseHeaders; Content = $content; TransportError = $null }
+        if ($null -ne $scripted.Bytes) {
+            $answer.Content = [System.Text.Encoding]::UTF8.GetString($scripted.Bytes)
+            $answer | Add-Member -MemberType NoteProperty -Name ContentBytes -Value $scripted.Bytes
+        }
+        return $answer
     }
 
     if ($null -eq $route) {

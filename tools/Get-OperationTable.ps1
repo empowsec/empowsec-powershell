@@ -36,6 +36,8 @@ foreach ($api in 'Partner', 'Company') {
             'partnerGetUser' { $command = 'Get-EmpowSecCompanyUser -Id' }
             'partnerGetDeadAccount' { $command = 'Get-EmpowSecDeadAccount -Id' }
             'companyGetUser' { $command = 'Get-EmpowSecUser -Id' }
+            'companyGetSiemConnector' { $command = 'Get-EmpowSecSiemConnector -Id' }
+            'companyRetrySiemDelivery' { $command = 'Restart-EmpowSecSiemDelivery -DeliveryId' }
             'partnerSmsReport' { $command = 'Get-EmpowSecPhishingReport -Channel Sms' }
             'partnerVoiceReport' { $command = 'Get-EmpowSecPhishingReport -Channel Voice' }
             'companySmsReport' { $command = 'Get-EmpowSecPhishingReport -Channel Sms' }

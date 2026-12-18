@@ -27,6 +27,9 @@ function Send-EmpowSecHttpRequest {
     .SYNOPSIS
         Sends one HTTP request and returns the status code, headers and body text.
     .DESCRIPTION
+        With -AsBytes the body is also returned unchanged as ContentBytes (a byte array), for file downloads;
+        Content then holds the same bytes decoded as UTF-8, for error messages.
+
         Does not throw: HTTP error statuses are returned like any other, and a network error or timeout is
         returned as StatusCode 0 with the exception in TransportError. (Exceptions caught inside a function
         still show up in -ErrorVariable on Windows PowerShell 5.1, so the normal paths avoid them.)
@@ -48,7 +51,9 @@ function Send-EmpowSecHttpRequest {
         [string] $ContentType = 'application/json',
 
         [ValidateRange(1, 3600)]
-        [int] $TimeoutSec = 100
+        [int] $TimeoutSec = 100,
+
+        [switch] $AsBytes
     )
 
     $client = Get-EmpowSecHttpClient
@@ -56,6 +61,7 @@ function Send-EmpowSecHttpRequest {
     $request = New-Object -TypeName System.Net.Http.HttpRequestMessage -ArgumentList $httpMethod, $Uri
     $cancellation = New-Object -TypeName System.Threading.CancellationTokenSource -ArgumentList ([TimeSpan]::FromSeconds($TimeoutSec))
     $response = $null
+    $contentBytes = $null
 
     try {
         foreach ($name in $Headers.Keys) {
@@ -89,21 +95,33 @@ function Send-EmpowSecHttpRequest {
             foreach ($header in $response.Content.Headers) {
                 $responseHeaders[$header.Key] = ($header.Value -join ', ')
             }
-            $readTask = $response.Content.ReadAsStringAsync()
+            if ($AsBytes) { $readTask = $response.Content.ReadAsByteArrayAsync() }
+            else { $readTask = $response.Content.ReadAsStringAsync() }
             $null = [System.Threading.Tasks.Task]::WaitAny([System.Threading.Tasks.Task[]] @($readTask))
             if ($readTask.IsFaulted -or $readTask.IsCanceled) {
                 $readError = New-Object -TypeName System.Net.Http.HttpRequestException -ArgumentList 'Network error: the response body could not be read.'
                 return [pscustomobject]@{ StatusCode = 0; Headers = $responseHeaders; Content = ''; TransportError = $readError }
             }
-            $content = $readTask.Result
+            if ($AsBytes) {
+                $contentBytes = [byte[]] $readTask.Result
+                $content = [System.Text.Encoding]::UTF8.GetString($contentBytes)
+            }
+            else {
+                $content = $readTask.Result
+            }
         }
 
-        [pscustomobject]@{
+        $result = [pscustomobject]@{
             StatusCode     = [int] $response.StatusCode
             Headers        = $responseHeaders
             Content        = $content
             TransportError = $null
         }
+        if ($AsBytes) {
+            if ($null -eq $contentBytes) { $contentBytes = New-Object -TypeName byte[] -ArgumentList 0 }
+            $result | Add-Member -MemberType NoteProperty -Name ContentBytes -Value $contentBytes
+        }
+        $result
     }
     finally {
         if ($null -ne $response) { $response.Dispose() }

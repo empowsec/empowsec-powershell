@@ -511,6 +511,76 @@
             <Label>Type</Label>
           </TableColumnHeader>
           <TableColumnHeader>
+            <Label>Status</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Endpoint</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>DeliveryState</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Backlog</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Failed</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>LastTest</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>id</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>name</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>type</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>status</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>endpoint_host</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>delivery_state</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>backlog_count</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>failed_count</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>LastTestStatus</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EmpowSec.SiemConnectorHealth</Name>
+      <ViewSelectedBy>
+        <TypeName>EmpowSec.SiemConnectorHealth</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Id</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Name</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Type</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
             <Label>Enabled</Label>
           </TableColumnHeader>
           <TableColumnHeader>
@@ -581,7 +651,10 @@
             <Label>Status</Label>
           </TableColumnHeader>
           <TableColumnHeader>
-            <Label>Message</Label>
+            <Label>ErrorCode</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Error</Label>
           </TableColumnHeader>
         </TableHeaders>
         <TableRowEntries>
@@ -597,7 +670,108 @@
                 <PropertyName>status</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>body</PropertyName>
+                <PropertyName>error_code</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>error</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EmpowSec.SiemDelivery</Name>
+      <ViewSelectedBy>
+        <TypeName>EmpowSec.SiemDelivery</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Id</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>ConnectorId</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>EventType</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Status</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Attempts</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>HttpStatus</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>NextAttemptAt</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>LastError</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>id</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>connector_id</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>event_type</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>status</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>'{0}/{1}' -f $_.attempt_count, $_.max_attempts</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>response_status</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>next_attempt_at</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>last_error</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EmpowSec.SiemRetryResult</Name>
+      <ViewSelectedBy>
+        <TypeName>EmpowSec.SiemRetryResult</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>ConnectorId</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>DeliveryId</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Retried</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>ConnectorId</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>DeliveryId</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Retried</PropertyName>
               </TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
@@ -650,6 +824,52 @@
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>checksum_sha256</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>EmpowSec.EvidenceExportFile</Name>
+      <ViewSelectedBy>
+        <TypeName>EmpowSec.EvidenceExportFile</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader>
+            <Label>Id</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Verified</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Length</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Sha256</Label>
+          </TableColumnHeader>
+          <TableColumnHeader>
+            <Label>Path</Label>
+          </TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Id</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Verified</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Length</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Sha256</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Path</PropertyName>
               </TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>

@@ -122,6 +122,23 @@ Describe 'HTTP transport' {
         Assert-Equal $umlautName ($received[0].Body | ConvertFrom-Json).name
     }
 
+    It 'downloads an evidence export byte for byte and checks its checksum' {
+        $bundle = '{' + "`r`n" + '  "company": {"name": "' + $umlautName + '"},' + "`r`n" + '  "events": [ ]' + "`r`n" + '}' + "`n"
+        $bytes = (New-Object System.Text.UTF8Encoding $false).GetBytes($bundle)
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $hash = -join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') })
+        $sha.Dispose()
+        Add-EmpowSecTransportResponse -Body $bundle -Headers @{ 'X-EmpowSec-Checksum-SHA256' = $hash; 'Content-Disposition' = 'attachment; filename=empowsec-evidence-export-16-2026-11-30.json'; 'Cache-Control' = 'no-store, private' }
+        $folder = Join-Path $TestDrive 'transport-download'
+        $null = New-Item -ItemType Directory -Path $folder -Force
+        $result = Save-EmpowSecEvidenceExport -Id 16 -Path $folder -Force
+        Assert-Match '^GET /api/v1/company/governance/evidence-exports/16/download HTTP/1\.1' $received[0].Head
+        Assert-Equal (Join-Path $folder 'empowsec-evidence-export-16-2026-11-30.json') $result.Path
+        $written = [System.IO.File]::ReadAllBytes($result.Path)
+        Assert-True ([System.Linq.Enumerable]::SequenceEqual([byte[]] $bytes, [byte[]] $written)) 'The file has the bytes the server sent.'
+        Assert-Equal $hash $result.Sha256
+    }
+
     It 'returns the body of an error status as an API error' {
         Add-EmpowSecTransportResponse -Status 403 -Reason 'Forbidden' -Body '{"error":{"code":"FORBIDDEN","message":"Missing required scope: users:read"}}'
         $errors = $null

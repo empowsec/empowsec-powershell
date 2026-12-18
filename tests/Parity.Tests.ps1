@@ -63,10 +63,25 @@ Describe 'Spec parity' {
             companyListGovernanceEvidence = { Get-EmpowSecGovernanceEvidence }
             companyListCompliancePacks    = { Get-EmpowSecCompliancePack }
             companyGetControlEvidence     = { Get-EmpowSecComplianceControlEvidence -ControlId 31 }
-            companySiemHealth             = { Get-EmpowSecSiemConnector }
+            companyListSiemConnectors     = { Get-EmpowSecSiemConnector }
+            companyCreateSiemConnector    = { New-EmpowSecSiemConnector -Name 'Splunk production' -Type splunk_hec -EndpointUrl 'https://splunk.example.com:8088/services/collector/event' -Token (New-EmpowSecTestSecureString 'EXAMPLE-hec-token') }
+            companySiemHealth             = { Get-EmpowSecSiemConnectorHealth }
+            companyGetSiemConnector       = { Get-EmpowSecSiemConnector -Id 7 }
+            companyUpdateSiemConnector    = { Set-EmpowSecSiemConnector -Id 7 -Name 'Splunk EU' }
+            companyDeleteSiemConnector    = { Remove-EmpowSecSiemConnector -Id 7 -Force }
+            companyPauseSiemConnector     = { Suspend-EmpowSecSiemConnector -Id 7 -Force }
+            companyResumeSiemConnector    = { Resume-EmpowSecSiemConnector -Id 7 }
+            companyListSiemDeliveries     = { Get-EmpowSecSiemDelivery -ConnectorId 7 }
+            companyRetrySiemDeliveries    = { Restart-EmpowSecSiemDelivery -ConnectorId 7 }
+            companyRetrySiemDelivery      = { Restart-EmpowSecSiemDelivery -ConnectorId 7 -DeliveryId 9001 }
             companyTestSiemConnector      = { Test-EmpowSecSiemConnector -Id 7 }
             companyListEvidenceExports    = { Get-EmpowSecEvidenceExport }
             companyCreateEvidenceExport   = { New-EmpowSecEvidenceExport }
+            companyDownloadEvidenceExport = {
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes('test')
+                Add-EmpowSecMockResponse -Bytes $bytes -Headers @{ 'X-EmpowSec-Checksum-SHA256' = '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08' }
+                Save-EmpowSecEvidenceExport -Id 16 -Path (Join-Path $TestDrive 'parity-export.json') -Force -ErrorAction Stop
+            }
         }
     }
 
@@ -75,7 +90,7 @@ Describe 'Spec parity' {
     }
 
     It 'reads all operations from the YAML spec' {
-        Assert-True ($specOperations.Count -ge 51) "Found $($specOperations.Count) operations."
+        Assert-True ($specOperations.Count -ge 62) "Found $($specOperations.Count) operations."
         foreach ($operation in $specOperations) {
             Assert-NotNull $operation.OperationId "$($operation.Method) $($operation.Path) has no operationId."
         }

@@ -97,8 +97,9 @@ it.
 | `training:read` | Training assignments, progress and the training report. |
 | `phishing:read` | Phishing results, the phishing reports and risk scores. |
 | `reports:read` | Aggregate reports (training, phishing, risk scores, governance report). |
-| `governance:read` / `mail_security.governance:read` | Governance evidence, compliance packs, SIEM connector health, evidence exports. |
-| `governance:write` / `mail_security.governance:write` | Test SIEM connectors, create signed evidence exports. |
+| `governance:read` / `mail_security.governance:read` | Governance evidence, compliance packs, SIEM connectors, their health and deliveries, evidence exports and their download. |
+| `governance:write` / `mail_security.governance:write` | Test SIEM connectors, create evidence exports. |
+| `governance.siem:write` | Manage SIEM connectors: list, create, change, pause, resume, test, delete and retry failed deliveries. |
 | `*` | Everything except `users:assign_management_roles`. |
 
 The governance cmdlets also need the mail security capability on the company (403 otherwise).
@@ -183,13 +184,33 @@ Get-EmpowSecPhishingReport -Channel Voice
 Get-EmpowSecGovernanceReport -Mode cyber_insurance
 Get-EmpowSecGovernanceEvidence -From 2026-11-01 -To 2026-12-01 -Limit 250 | Export-Csv .\evidence-november.csv -NoTypeInformation
 Get-EmpowSecCompliancePack | Where-Object enabled
-New-EmpowSecEvidenceExport -From 2026-10-01 -To 2027-01-01
-Get-EmpowSecEvidenceExport | Where-Object status -eq 'ready'
+New-EmpowSecEvidenceExport -From 2026-10-01 -To 2026-12-31   # a date alone for -To includes that whole day
+Get-EmpowSecEvidenceExport | Where-Object status -eq 'ready' | Save-EmpowSecEvidenceExport -Path .\audit
 
-# SIEM connector monitoring
-Get-EmpowSecSiemConnector | Where-Object { $_.failed_deliveries_count -gt 0 -or $_.dead_letter_count -gt 0 }
-Get-EmpowSecSiemConnector | Test-EmpowSecSiemConnector
+# SIEM connectors (scope governance.siem:write)
+$token = Read-Host -AsSecureString -Prompt 'Splunk HEC token'
+New-EmpowSecSiemConnector -Name 'Splunk production' -Type splunk_hec `
+    -EndpointUrl 'https://splunk.example.com:8088/services/collector/event' -Token $token -Severity warning, critical
+Get-EmpowSecSiemConnector | Test-EmpowSecSiemConnector | Format-Table ConnectorId, Passed, error_code, error
+
+# Pause the feed during SIEM maintenance, then resume (waiting events are kept and sent on resume)
+Get-EmpowSecSiemConnector | Where-Object type -eq 'splunk_hec' | Suspend-EmpowSecSiemConnector -Force
+Get-EmpowSecSiemConnector | Where-Object status -eq 'paused' | Resume-EmpowSecSiemConnector
+
+# Monitoring and recovery of failed deliveries
+Get-EmpowSecSiemConnector | Where-Object { $_.status -eq 'failing' -or $_.failed_count -gt 0 }
+Get-EmpowSecSiemDelivery -ConnectorId 7 -Status dead_letter | Format-Table id, event_type, response_status, last_error
+Restart-EmpowSecSiemDelivery -ConnectorId 7
 ```
+
+Secrets of SIEM connectors (`-Token`, `-AuthorizationHeader`, `-SigningSecret`) are `SecureString` values and are
+never returned by the API. The saved address is never shown in full either (`endpoint_url` is
+`scheme://host[:port]/...`), so `Set-EmpowSecSiemConnector -EndpointUrl` takes the full new address together
+with the saved `-Token` or `-AuthorizationHeader` again; without it the cmdlet stops with `CredentialRequired`.
+
+`Save-EmpowSecEvidenceExport` writes the file exactly as received and only after its SHA-256 matches the
+`X-EmpowSec-Checksum-SHA256` header (the export's `checksum_sha256`); it does not overwrite a file without
+`-Force`.
 
 `Get-Help <cmdlet> -Full` shows the parameters and more examples of every cmdlet.
 
@@ -262,10 +283,21 @@ Every cmdlet calls one operation of the [OpenAPI description](https://app.empows
 | Get-EmpowSecGovernanceEvidence | `GET /api/v1/company/governance/evidence` | `governance:read` or `mail_security.governance:read` |
 | Get-EmpowSecCompliancePack | `GET /api/v1/company/governance/compliance-packs` | `governance:read` or `mail_security.governance:read` |
 | Get-EmpowSecComplianceControlEvidence | `GET /api/v1/company/governance/compliance-controls/{control}/evidence` | `governance:read` or `mail_security.governance:read` |
-| Get-EmpowSecSiemConnector | `GET /api/v1/company/governance/siem-connectors/health` | `governance:read` or `mail_security.governance:read` |
-| Test-EmpowSecSiemConnector | `POST /api/v1/company/governance/siem-connectors/{connector}/test` | `governance:write` or `mail_security.governance:write` |
+| Get-EmpowSecSiemConnector | `GET /api/v1/company/governance/siem-connectors` | `governance.siem:write` or `governance:read` or `mail_security.governance:read` |
+| New-EmpowSecSiemConnector | `POST /api/v1/company/governance/siem-connectors` | `governance.siem:write` |
+| Get-EmpowSecSiemConnectorHealth | `GET /api/v1/company/governance/siem-connectors/health` | `governance:read` or `mail_security.governance:read` |
+| Get-EmpowSecSiemConnector -Id | `GET /api/v1/company/governance/siem-connectors/{connector}` | `governance.siem:write` or `governance:read` or `mail_security.governance:read` |
+| Set-EmpowSecSiemConnector | `PATCH /api/v1/company/governance/siem-connectors/{connector}` | `governance.siem:write` |
+| Remove-EmpowSecSiemConnector | `DELETE /api/v1/company/governance/siem-connectors/{connector}` | `governance.siem:write` |
+| Suspend-EmpowSecSiemConnector | `POST /api/v1/company/governance/siem-connectors/{connector}/pause` | `governance.siem:write` |
+| Resume-EmpowSecSiemConnector | `POST /api/v1/company/governance/siem-connectors/{connector}/resume` | `governance.siem:write` |
+| Get-EmpowSecSiemDelivery | `GET /api/v1/company/governance/siem-connectors/{connector}/deliveries` | `governance.siem:write` or `governance:read` or `mail_security.governance:read` |
+| Restart-EmpowSecSiemDelivery | `POST /api/v1/company/governance/siem-connectors/{connector}/deliveries/retry` | `governance.siem:write` |
+| Restart-EmpowSecSiemDelivery -DeliveryId | `POST /api/v1/company/governance/siem-connectors/{connector}/deliveries/{delivery}/retry` | `governance.siem:write` |
+| Test-EmpowSecSiemConnector | `POST /api/v1/company/governance/siem-connectors/{connector}/test` | `governance.siem:write` or `governance:write` or `mail_security.governance:write` |
 | Get-EmpowSecEvidenceExport | `GET /api/v1/company/governance/evidence-exports` | `governance:read` or `mail_security.governance:read` |
 | New-EmpowSecEvidenceExport | `POST /api/v1/company/governance/evidence-exports` | `governance:write` or `mail_security.governance:write` |
+| Save-EmpowSecEvidenceExport | `GET /api/v1/company/governance/evidence-exports/{export}/download` | `governance:read` or `mail_security.governance:read` |
 
 `Get-EmpowSecTrainingReport` and `Get-EmpowSecPhishingReport` use the API of the current connection. The
 aliases `Get-EmpowSecCompanySeats`, `Set-EmpowSecCompanySeats` and `Sync-EmpowSecCompanySeats` point to the
@@ -284,9 +316,13 @@ singular cmdlets.
 - **Paging**: list cmdlets return one page (`-Page`, `-PerPage`) by default; `-All` reads every page, and
   `-First`, `-Skip` and `-IncludeTotalCount` read the pages needed. The governance evidence list uses
   `-Limit` (up to 250) as the API does.
-- **Changes**: every cmdlet that changes data supports `-WhatIf` and `-Confirm`. `Remove-*` and
-  `Suspend-EmpowSecCompany` ask for confirmation (ConfirmImpact High); add `-Force` or `-Confirm:$false` in
+- **Changes**: every cmdlet that changes data (also `Test-EmpowSecSiemConnector`, which sends a real test
+  event, and `Save-EmpowSecEvidenceExport`, which writes a file) supports `-WhatIf` and `-Confirm`.
+  `Remove-*` and `Suspend-*` ask for confirmation (ConfirmImpact High); add `-Force` or `-Confirm:$false` in
   unattended scripts.
+- **Dates**: `-From`/`-To` of the governance evidence and evidence exports take a date or a date and time. A
+  `DateTime` without a time of day is sent as `YYYY-MM-DD`: `-From` then starts at 00:00 UTC and `-To` includes
+  the whole day (UTC). Any other value is sent as an ISO 8601 UTC timestamp and used as given.
 - **Errors**: API errors are written as non-terminating errors (use `-ErrorAction Stop` to stop). The error
   ID starts with the API error code (`$_.FullyQualifiedErrorId`, for example `SEAT_LIMIT_REACHED,New-EmpowSecUser`),
   and `$_.TargetObject` carries `StatusCode`, `Code`, `Message`, `Details` and the validation `Errors`.
@@ -323,7 +359,11 @@ certificates are always validated.
 | `401 invalid_client` | Wrong OAuth client ID or secret, or the client is inactive. | Check the client; regenerate the secret if needed. |
 | `403 FORBIDDEN` "Missing required scope: x" | The credential lacks the scope. | Add the scope to the key or OAuth client (see `$_.ErrorDetails.RecommendedAction`). |
 | `403 API_NOT_INCLUDED` | API access is not part of the plan. | Contact your EmpowSec administrator or partner. |
-| `403` on governance cmdlets | The company does not have mail security. | Governance data needs the mail security capability. |
+| `403` on governance cmdlets | The company does not have mail security, or the credential lacks the governance scope. | Governance data needs the mail security capability; managing SIEM connectors needs `governance.siem:write`. |
+| `422 SIEM_CONNECTOR_LIMIT_REACHED` | The organization already has 10 SIEM connectors. | Remove one with `Remove-EmpowSecSiemConnector` first. |
+| `CredentialRequired` | `Set-EmpowSecSiemConnector -EndpointUrl` without the saved credential. | Give `-Token` (Splunk, Elastic) or `-AuthorizationHeader` with the new address. |
+| `409 EXPORT_NOT_READY` / `410 EXPORT_EXPIRED` / `410 EXPORT_FILE_UNAVAILABLE` | The evidence export is pending or failed, or its file is gone. | Check `Get-EmpowSecEvidenceExport`; create a new export with `New-EmpowSecEvidenceExport`. |
+| `ChecksumMismatch` / `ChecksumMissing` | The downloaded file did not match `X-EmpowSec-Checksum-SHA256`; nothing was written. | Download it again; report it to support@empowsec.com if it repeats. |
 | `422 ...` | The API refused the change; the code says why (for example `SEAT_LIMIT_REACHED`, `INVITATION_SENT`, `ADMIN_PROTECTED`). | See `$_.TargetObject.Details` and `$_.TargetObject.Errors`, and the [error codes](https://www.empowsec.com/docs/errors). |
 | `429 TOO_MANY_REQUESTS` | More than 60 requests a minute for this credential (20 a minute on the token endpoint). | The module already waited and retried. Slow the script down, or raise `-MaximumRetryCount` / `-MaximumRetryDelaySec`. `(Get-EmpowSecConnection).RateLimitRemaining` shows what is left. |
 | `Timeout` / `TransportError` | No answer or no connection. | Check the network or proxy; raise `-TimeoutSec`. |

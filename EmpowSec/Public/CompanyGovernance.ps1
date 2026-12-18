@@ -58,15 +58,15 @@ function Get-EmpowSecGovernanceEvidence {
         GET /api/v1/company/governance/evidence: evidence events, newest first, up to -Limit (1-250, default
         100). Needs governance:read or mail_security.governance:read and the mail_security capability.
 
-        -To with a date alone means the start of that day (00:00 UTC), so events later that day are left out.
-        Pass the next day, or a date and time, to include the whole day. A DateTime with a time of day is sent
-        as an ISO 8601 UTC timestamp.
+        A DateTime without a time of day is sent as a date (YYYY-MM-DD): -From then means the start of that
+        day and -To the whole day (UTC, from API 1.4.0). A DateTime with a time of day is sent as an ISO 8601
+        UTC timestamp and used as given.
 
     .PARAMETER From
-        Only events on or after this date.
+        Only events on or after this moment (a date alone: from the start of that day, UTC).
 
     .PARAMETER To
-        Only events up to this moment.
+        Only events up to this moment (a date alone: up to the end of that day, UTC).
 
     .PARAMETER Capability
         Filter by capability, for example mail_security.
@@ -141,9 +141,10 @@ function Get-EmpowSecGovernanceEvidence {
     )
 
     $query = ConvertTo-EmpowSecRequestMap -BoundParameters $PSBoundParameters -FieldMap ([ordered]@{
-            From = 'from'; Capability = 'capability'; EventType = 'event_type'; Severity = 'severity'
+            Capability = 'capability'; EventType = 'event_type'; Severity = 'severity'
             ActorEmailHash = 'actor_email_hash'; ResourceType = 'resource_type'; RedactionProfile = 'redaction_profile'; Limit = 'limit'
         })
+    if ($PSBoundParameters.ContainsKey('From')) { $query['from'] = Format-EmpowSecDateTimeParameter -Value $From }
     if ($PSBoundParameters.ContainsKey('To')) { $query['to'] = Format-EmpowSecDateTimeParameter -Value $To }
     if ($PSBoundParameters.ContainsKey('ActorEmail')) {
         $sha = [System.Security.Cryptography.SHA256]::Create()
@@ -239,101 +240,26 @@ function Get-EmpowSecComplianceControlEvidence {
     }
 }
 
-function Get-EmpowSecSiemConnector {
-    <#
-    .SYNOPSIS
-        Gets the health of the SIEM connectors of your company (Company API).
-
-    .DESCRIPTION
-        GET /api/v1/company/governance/siem-connectors/health: each connector with its type, delivery state,
-        last test and delivery, and the pending, failed and dead-letter delivery counts. Needs governance:read
-        or mail_security.governance:read.
-
-    .EXAMPLE
-        Get-EmpowSecSiemConnector
-
-        Lists the SIEM connectors and their health.
-
-    .EXAMPLE
-        Get-EmpowSecSiemConnector | Where-Object { $_.failed_deliveries_count -gt 0 -or $_.dead_letter_count -gt 0 }
-
-        Lists the connectors with failed deliveries, for a monitoring check.
-
-    .OUTPUTS
-        EmpowSec.SiemConnector
-    #>
-    [CmdletBinding()]
-    [OutputType('EmpowSec.SiemConnector')]
-    param()
-
-    $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'companySiemHealth'
-    if ($null -ne $response) {
-        foreach ($connector in @($response.data)) {
-            ConvertTo-EmpowSecOutput -InputObject $connector -TypeName 'EmpowSec.SiemConnector'
-        }
-    }
-}
-
-function Test-EmpowSecSiemConnector {
-    <#
-    .SYNOPSIS
-        Checks the configuration of a SIEM connector (Company API).
-
-    .DESCRIPTION
-        POST /api/v1/company/governance/siem-connectors/{connector}/test. The result has status 202 (accepted)
-        or 422 (configuration problem) and body (the explanation); Passed is $true for 202. Needs
-        governance:write or mail_security.governance:write.
-
-    .PARAMETER Id
-        The connector ID (from Get-EmpowSecSiemConnector). Accepts pipeline input by property name.
-
-    .EXAMPLE
-        Test-EmpowSecSiemConnector -Id 7
-
-        Checks connector 7.
-
-    .EXAMPLE
-        Get-EmpowSecSiemConnector | Where-Object enabled | Test-EmpowSecSiemConnector | Where-Object { -not $_.Passed }
-
-        Checks every enabled connector and lists the ones with a configuration problem.
-
-    .OUTPUTS
-        EmpowSec.SiemConnectorTestResult
-    #>
-    [CmdletBinding()]
-    [OutputType('EmpowSec.SiemConnectorTestResult')]
-    param(
-        [Parameter(Mandatory = $true, Position = 0, ValueFromPipelineByPropertyName = $true)]
-        [Alias('ConnectorId')]
-        [ValidateRange(1, [int]::MaxValue)]
-        [int] $Id
-    )
-
-    process {
-        $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'companyTestSiemConnector' -PathParameter @{ connector = $Id }
-        if ($null -ne $response) {
-            ConvertTo-EmpowSecOutput -InputObject $response.data -TypeName 'EmpowSec.SiemConnectorTestResult' -AddProperty ([ordered]@{
-                    ConnectorId = $Id
-                    Passed      = ([int] $response.data.status -eq 202)
-                })
-        }
-    }
-}
-
 function Get-EmpowSecEvidenceExport {
     <#
     .SYNOPSIS
-        Lists the signed evidence exports of your company (Company API).
+        Lists the evidence exports of your company (Company API).
 
     .DESCRIPTION
         GET /api/v1/company/governance/evidence-exports: the latest 100 exports with status (pending, ready,
-        failed or expired), SHA-256 checksum, generation and expiry time. Needs governance:read or
-        mail_security.governance:read.
+        failed or expired), SHA-256 checksum, generation and expiry time. status is expired as soon as
+        expires_at has passed; the file is deleted the following night. Save a ready export with
+        Save-EmpowSecEvidenceExport. Needs governance:read or mail_security.governance:read.
 
     .EXAMPLE
         Get-EmpowSecEvidenceExport | Where-Object status -eq 'ready'
 
         Lists the exports that are ready.
+
+    .EXAMPLE
+        Get-EmpowSecEvidenceExport | Where-Object status -eq 'ready' | Save-EmpowSecEvidenceExport -Path .\evidence
+
+        Saves every ready export into the folder .\evidence, each checked against its SHA-256 checksum.
 
     .OUTPUTS
         EmpowSec.EvidenceExport
@@ -353,19 +279,22 @@ function Get-EmpowSecEvidenceExport {
 function New-EmpowSecEvidenceExport {
     <#
     .SYNOPSIS
-        Creates a signed evidence export for auditors (Company API).
+        Creates an evidence export for auditors (Company API).
 
     .DESCRIPTION
-        POST /api/v1/company/governance/evidence-exports (answers 202 Accepted). Filters are optional. -To with
-        a date alone means its start (00:00 UTC): evidence from later that day is left out. With -PackId the
-        export covers one compliance pack, which must be enabled for your company. Needs governance:write or
+        POST /api/v1/company/governance/evidence-exports (answers 202 Accepted): a JSON bundle of up to 5,000
+        evidence events with its SHA-256 checksum, ready at once. Download it with Save-EmpowSecEvidenceExport
+        until expires_at. Filters are optional. A DateTime without a time of day is sent as a date
+        (YYYY-MM-DD): for -From the start of that day, for -To the whole day (UTC). A DateTime with a time of
+        day is sent as an ISO 8601 UTC timestamp and used as given. With -PackId the export covers one
+        compliance pack, which must be enabled for your company. Needs governance:write or
         mail_security.governance:write.
 
     .PARAMETER From
-        Only evidence on or after this date.
+        Only evidence on or after this moment (a date alone: from the start of that day, UTC).
 
     .PARAMETER To
-        Only evidence up to this date (00:00 UTC).
+        Only evidence up to this moment (a date alone: up to the end of that day, UTC).
 
     .PARAMETER Capability
         Only evidence of this capability.
@@ -378,7 +307,7 @@ function New-EmpowSecEvidenceExport {
         name (id), so a pack can be piped in.
 
     .EXAMPLE
-        New-EmpowSecEvidenceExport -From 2026-10-01 -To 2027-01-01 -Capability mail_security
+        New-EmpowSecEvidenceExport -From 2026-10-01 -To 2026-12-31 -Capability mail_security
 
         Creates an export of the mail-security evidence of the fourth quarter.
 
@@ -410,12 +339,16 @@ function New-EmpowSecEvidenceExport {
     )
 
     process {
-        $body = ConvertTo-EmpowSecRequestMap -BoundParameters $PSBoundParameters -FieldMap ([ordered]@{
-                From = 'from'; To = 'to'; Capability = 'capability'; EventType = 'event_type'; PackId = 'pack_id'
+        $body = [ordered]@{}
+        if ($PSBoundParameters.ContainsKey('From')) { $body['from'] = Format-EmpowSecDateTimeParameter -Value $From }
+        if ($PSBoundParameters.ContainsKey('To')) { $body['to'] = Format-EmpowSecDateTimeParameter -Value $To }
+        $fields = ConvertTo-EmpowSecRequestMap -BoundParameters $PSBoundParameters -FieldMap ([ordered]@{
+                Capability = 'capability'; EventType = 'event_type'; PackId = 'pack_id'
             })
+        foreach ($key in $fields.Keys) { $body[$key] = $fields[$key] }
         $target = 'all evidence'
         if ($body.Count -gt 0) { $target = (@($body.Keys | ForEach-Object { '{0}={1}' -f $_, $body[$_] }) -join ', ') }
-        if (-not $PSCmdlet.ShouldProcess($target, 'Create signed evidence export')) { return }
+        if (-not $PSCmdlet.ShouldProcess($target, 'Create evidence export')) { return }
 
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'companyCreateEvidenceExport' -Body $body
         if ($null -ne $response) { ConvertTo-EmpowSecOutput -InputObject $response.data -TypeName 'EmpowSec.EvidenceExport' }

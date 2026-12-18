@@ -9,7 +9,7 @@ Describe 'Module conventions' {
         $module = Get-Module -Name EmpowSec
         $functions = @($module.ExportedFunctions.Values)
         $commonParameters = @([System.Management.Automation.PSCmdlet]::CommonParameters) + @([System.Management.Automation.PSCmdlet]::OptionalCommonParameters) + @('First', 'Skip', 'IncludeTotalCount')
-        $changeVerbs = @('New', 'Set', 'Remove', 'Suspend', 'Resume', 'Sync', 'Import', 'Deny', 'Restore')
+        $changeVerbs = @('New', 'Set', 'Remove', 'Suspend', 'Resume', 'Sync', 'Import', 'Deny', 'Restore', 'Restart', 'Save')
     }
 
     AfterAll {
@@ -32,7 +32,7 @@ Describe 'Module conventions' {
     It 'exports exactly the functions listed in the manifest' {
         $listed = (Import-PowerShellDataFile -Path $manifestPath).FunctionsToExport
         Assert-Equal (@($listed) | Sort-Object) (@($module.ExportedFunctions.Keys) | Sort-Object)
-        Assert-Equal 40 $functions.Count
+        Assert-Equal 49 $functions.Count
         Assert-Equal (@('Get-EmpowSecCompanySeats', 'Set-EmpowSecCompanySeats', 'Sync-EmpowSecCompanySeats') | Sort-Object) (@($module.ExportedAliases.Keys) | Sort-Object)
     }
 
@@ -62,7 +62,7 @@ Describe 'Module conventions' {
     }
 
     It 'binds IDs from the pipeline by property name' {
-        foreach ($name in 'Set-EmpowSecCompany', 'Remove-EmpowSecCompany', 'Get-EmpowSecCompanySeat', 'Set-EmpowSecCompanyUser', 'Remove-EmpowSecCompanyUser', 'Deny-EmpowSecDeadAccount', 'Set-EmpowSecUser', 'Remove-EmpowSecUser', 'Get-EmpowSecUserTraining', 'Test-EmpowSecSiemConnector') {
+        foreach ($name in 'Set-EmpowSecCompany', 'Remove-EmpowSecCompany', 'Get-EmpowSecCompanySeat', 'Set-EmpowSecCompanyUser', 'Remove-EmpowSecCompanyUser', 'Deny-EmpowSecDeadAccount', 'Set-EmpowSecUser', 'Remove-EmpowSecUser', 'Get-EmpowSecUserTraining', 'Test-EmpowSecSiemConnector', 'Set-EmpowSecSiemConnector', 'Remove-EmpowSecSiemConnector', 'Suspend-EmpowSecSiemConnector', 'Resume-EmpowSecSiemConnector', 'Get-EmpowSecSiemDelivery', 'Restart-EmpowSecSiemDelivery', 'Save-EmpowSecEvidenceExport') {
             $command = Get-Command -Name $name
             $byName = @($command.Parameters.Values | Where-Object { $_.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] -and $_.ValueFromPipelineByPropertyName } })
             Assert-True ($byName.Count -gt 0) "$name binds nothing from the pipeline."
@@ -84,7 +84,7 @@ Describe 'Module conventions' {
     }
 
     It 'loads the format file with views for the main types' {
-        foreach ($typeName in 'EmpowSec.Company', 'EmpowSec.User', 'EmpowSec.CompanyUser', 'EmpowSec.DeadAccount', 'EmpowSec.BulkUserResult', 'EmpowSec.SiemConnector') {
+        foreach ($typeName in 'EmpowSec.Company', 'EmpowSec.User', 'EmpowSec.CompanyUser', 'EmpowSec.DeadAccount', 'EmpowSec.BulkUserResult', 'EmpowSec.SiemConnector', 'EmpowSec.SiemConnectorHealth', 'EmpowSec.SiemConnectorTestResult', 'EmpowSec.SiemDelivery', 'EmpowSec.SiemRetryResult', 'EmpowSec.EvidenceExportFile') {
             Assert-NotNull (Get-FormatData -TypeName $typeName) "No view for $typeName."
         }
     }

@@ -17,7 +17,12 @@ All notable changes to this project are documented here. The format follows
   (`Get-`, `Deny-`, `Restore-`, `Remove-EmpowSecDeadAccount`).
 - Company API: users (`Get-`, `New-`, `Set-`, `Remove-EmpowSecUser`, bulk `Import-EmpowSecUser`), user training
   and phishing results, risk scores, governance report and evidence, compliance packs and control evidence,
-  SIEM connector health and tests, evidence exports.
+  evidence exports (`Get-`, `New-EmpowSecEvidenceExport`) and their download with SHA-256 check
+  (`Save-EmpowSecEvidenceExport`).
+- SIEM connectors of the governance evidence feed: `Get-`, `New-`, `Set-`, `Remove-`, `Suspend-`, `Resume-`,
+  `Test-EmpowSecSiemConnector`, `Get-EmpowSecSiemConnectorHealth`, `Get-EmpowSecSiemDelivery` and
+  `Restart-EmpowSecSiemDelivery` (retry one or all failed deliveries). Secrets are `SecureString` parameters.
+- Covers all 62 operations of the EmpowSec OpenAPI description 1.4.0 (`spec/`).
 - Training and phishing (e-mail, SMS, voice) reports for both APIs.
 - Automatic paging (`-All`, `-First`, `-Skip`, `-IncludeTotalCount`), `-WhatIf`/`-Confirm`, typed output with
   table views, API error codes in error records, retries on 429/5xx honouring `Retry-After`.
