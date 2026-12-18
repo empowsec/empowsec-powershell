@@ -25,21 +25,21 @@ API access must be part of your EmpowSec plan; otherwise every call answers `403
 
 ## Install
 
-From GitHub (until the module is on the PowerShell Gallery):
+From the [PowerShell Gallery](https://www.powershellgallery.com/packages/EmpowSec):
+
+```powershell
+Install-Module EmpowSec -Scope CurrentUser
+```
+
+Or from GitHub:
 
 ```powershell
 git clone https://github.com/empowsec/empowsec-powershell.git
 Import-Module ./empowsec-powershell/EmpowSec/EmpowSec.psd1
 ```
 
-To load it automatically, copy the `EmpowSec` folder into a folder of `$env:PSModulePath`, for example
+To load a GitHub copy automatically, copy the `EmpowSec` folder into a folder of `$env:PSModulePath`, for example
 `Documents\WindowsPowerShell\Modules\EmpowSec` (5.1) or `Documents\PowerShell\Modules\EmpowSec` (7).
-
-Once it is published to the PowerShell Gallery:
-
-```powershell
-Install-Module EmpowSec -Scope CurrentUser
-```
 
 ## Authentication
 
@@ -392,22 +392,17 @@ to the table above. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Publishing to the PowerShell Gallery (maintainers)
 
-The module is not on the PowerShell Gallery yet. To publish a release:
+Releases are published by the [publish workflow](.github/workflows/publish.yml) when a version tag is pushed:
 
-1. The EmpowSec Corporation owner account creates a PowerShell Gallery account (https://www.powershellgallery.com)
-   and an API key scoped to push the `EmpowSec` package. Store it as the repository secret `PSGALLERY_API_KEY`
-   (or keep it in a secret store for a manual release); never commit it.
-2. Update `ModuleVersion` in `EmpowSec/EmpowSec.psd1` and `CHANGELOG.md`, run `./tools/Invoke-Tests.ps1`
-   on Windows PowerShell 5.1 and PowerShell 7, and tag the release (`v0.1.0`).
-3. Publish from a clean checkout:
+1. Update `ModuleVersion` in `EmpowSec/EmpowSec.psd1` and `CHANGELOG.md`, and run `./tools/Invoke-Tests.ps1`
+   on Windows PowerShell 5.1 and PowerShell 7.
+2. Tag the release on `main` (`git tag -a v0.2.0 -m v0.2.0`) and push the tag.
+3. The workflow checks that the tag matches `ModuleVersion`, runs the tests, publishes with the API key in the
+   `PSGALLERY_API_KEY` secret of the `psgallery` environment (it only accepts `v*` tags) and creates the
+   GitHub release.
 
-   ```powershell
-   Test-ModuleManifest ./EmpowSec/EmpowSec.psd1
-   Publish-Module -Path ./EmpowSec -NuGetApiKey (Get-Secret -Name PSGalleryApiKey -AsPlainText) -Repository PSGallery
-   ```
-
-4. Check the package page and `Install-Module EmpowSec` from a clean session, then update the install section
-   above.
+The API key belongs to the EmpowSec Corporation Gallery account, may only push the `EmpowSec` package and
+expires after a year; renew it there and update the secret. Never commit it.
 
 ## Security
 

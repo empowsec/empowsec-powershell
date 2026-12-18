@@ -1,0 +1,54 @@
+name: Publish to the PowerShell Gallery
+
+# Runs when a version tag (v0.1.0, ...) is pushed. The Gallery API key is the secret PSGALLERY_API_KEY of
+# the "psgallery" environment, which only accepts v* tags. See README.md ("Publishing to the PowerShell Gallery").
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Test and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: psgallery
+      url: https://www.powershellgallery.com/packages/EmpowSec
+    permissions:
+      contents: write # GitHub release
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches the module version
+        run: |
+          $manifest = Test-ModuleManifest -Path ./EmpowSec/EmpowSec.psd1 -ErrorAction Stop
+          if ("v$($manifest.Version)" -ne $env:GITHUB_REF_NAME) {
+              throw "Tag $env:GITHUB_REF_NAME does not match ModuleVersion $($manifest.Version)"
+          }
+
+      - name: Install Pester 5 and PSScriptAnalyzer
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module -Name Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module -Name PSScriptAnalyzer -MinimumVersion 1.22.0 -Scope CurrentUser -Force
+
+      - name: Test
+        run: ./tools/Invoke-Tests.ps1
+
+      - name: Publish
+        env:
+          PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        run: Publish-PSResource -Path ./EmpowSec -Repository PSGallery -ApiKey $env:PSGALLERY_API_KEY -ErrorAction Stop
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --title $env:GITHUB_REF_NAME --notes "See CHANGELOG.md. Install: Install-Module EmpowSec -Scope CurrentUser"

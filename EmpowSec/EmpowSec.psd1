@@ -72,6 +72,7 @@
             Tags         = @('EmpowSec', 'SecurityAwareness', 'Phishing', 'PhishingSimulation', 'SecurityTraining', 'MSP', 'Partner', 'API', 'Compliance', 'Governance', 'MailSecurity', 'SIEM', 'Windows', 'Linux', 'MacOS', 'PSEdition_Desktop', 'PSEdition_Core')
             LicenseUri   = 'https://github.com/empowsec/empowsec-powershell/blob/main/LICENSE'
             ProjectUri   = 'https://github.com/empowsec/empowsec-powershell'
+            IconUri      = 'https://avatars.githubusercontent.com/u/267045020?v=4'
             ReleaseNotes = 'https://github.com/empowsec/empowsec-powershell/blob/main/CHANGELOG.md'
         }
     }
