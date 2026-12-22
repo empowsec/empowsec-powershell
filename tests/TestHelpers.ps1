@@ -2,7 +2,7 @@
 #
 # The tests run on Pester 5 (CI) and on Pester 3.4 (shipped with Windows PowerShell 5.1), so they use plain
 # assertion functions instead of Should, and an offline mock of the HTTP transport whose answers come from
-# the examples in spec/empowsec-api.json. Nothing here talks to a real EmpowSec server.
+# the examples in spec/empowsec-api.json. Nothing here talks to a real empowsec server.
 
 $global:EmpowSecTestRoot = Split-Path -Parent $PSScriptRoot
 

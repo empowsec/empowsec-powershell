@@ -13,5 +13,5 @@ and fairly, and the privacy and security of the reporter are respected.
 
 ## Enforcement
 
-EmpowSec Corporation maintains this project and enforces the code of conduct following the enforcement
+empowsec Corporation maintains this project and enforces the code of conduct following the enforcement
 guidelines of the Contributor Covenant 2.1.

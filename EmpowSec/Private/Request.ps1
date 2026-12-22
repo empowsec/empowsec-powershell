@@ -27,7 +27,7 @@ function Get-EmpowSecActiveConnection {
     )
 
     if ($null -eq $script:EmpowSecConnection) {
-        $exception = New-Object -TypeName System.InvalidOperationException -ArgumentList 'Not connected to the EmpowSec API. Run Connect-EmpowSec first.'
+        $exception = New-Object -TypeName System.InvalidOperationException -ArgumentList 'Not connected to the empowsec API. Run Connect-EmpowSec first.'
         $record = New-Object -TypeName System.Management.Automation.ErrorRecord -ArgumentList $exception, 'NotConnected', ([System.Management.Automation.ErrorCategory]::ConnectionError), $null
         $Cmdlet.ThrowTerminatingError($record)
     }
@@ -178,7 +178,7 @@ function ConvertTo-EmpowSecErrorRecord {
     }
 
     if ([string]::IsNullOrEmpty($code)) { $code = 'HTTP_' + $StatusCode }
-    if ([string]::IsNullOrEmpty($message)) { $message = 'The EmpowSec API answered HTTP ' + $StatusCode + '.' }
+    if ([string]::IsNullOrEmpty($message)) { $message = 'The empowsec API answered HTTP ' + $StatusCode + '.' }
 
     $fieldText = ''
     if ($null -ne $fieldErrors -and $fieldErrors -is [psobject]) {
@@ -216,7 +216,7 @@ function ConvertTo-EmpowSecErrorRecord {
     }
     $apiError.PSObject.TypeNames.Insert(0, 'EmpowSec.ApiError')
 
-    $text = 'EmpowSec API error {0} (HTTP {1}): {2}{3}' -f $code, $StatusCode, $message, $fieldText
+    $text = 'empowsec API error {0} (HTTP {1}): {2}{3}' -f $code, $StatusCode, $message, $fieldText
     $exception = New-Object -TypeName System.InvalidOperationException -ArgumentList $text
     $exception.Data['EmpowSec.StatusCode'] = $StatusCode
     $exception.Data['EmpowSec.ErrorCode'] = $code
@@ -228,7 +228,7 @@ function ConvertTo-EmpowSecErrorRecord {
         401 { 'Check that the API key or OAuth client is valid, active and belongs to this API (Partner or Company), then run Connect-EmpowSec again.' }
         403 {
             if ($message -match 'Missing required scope: (\S+)') { "Give the API key or OAuth client the scope '$($Matches[1])'." }
-            elseif ($code -eq 'API_NOT_INCLUDED') { 'API access is not part of the plan. Contact your EmpowSec administrator or partner.' }
+            elseif ($code -eq 'API_NOT_INCLUDED') { 'API access is not part of the plan. Contact your empowsec administrator or partner.' }
             else { 'Check the scopes of the credential and that API access is enabled for the account.' }
         }
         409 {
@@ -525,7 +525,7 @@ function Invoke-EmpowSecOperation {
     )
 
     $operation = $script:EmpowSecOperationIndex[$OperationId]
-    if ($null -eq $operation) { throw "Unknown EmpowSec operation '$OperationId'." }
+    if ($null -eq $operation) { throw "Unknown empowsec operation '$OperationId'." }
 
     $connection = Get-EmpowSecActiveConnection -Cmdlet $Cmdlet
     Assert-EmpowSecApi -Cmdlet $Cmdlet -Api $operation.Api

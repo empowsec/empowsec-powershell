@@ -1,4 +1,4 @@
-# Registry of the EmpowSec API operations this module calls.
+# Registry of the empowsec API operations this module calls.
 #
 # One entry per operation of the OpenAPI description (spec/empowsec-api.yaml). Every cmdlet calls the API
 # through Invoke-EmpowSecOperation with an OperationId from this table, so adding an operation means adding

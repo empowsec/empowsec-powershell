@@ -1,7 +1,7 @@
-# EmpowSec PowerShell module
+# empowsec PowerShell module
 
-`EmpowSec` is a PowerShell module for the [EmpowSec](https://empowsec.com) Partner API and Company API. It
-lets IT administrators and MSPs script what they otherwise click through in the EmpowSec app: create and
+`EmpowSec` is a PowerShell module for the [empowsec](https://empowsec.com) Partner API and Company API. It
+lets IT administrators and MSPs script what they otherwise click through in the empowsec app: create and
 suspend client companies, manage seats, add and remove users, import users in bulk from CSV or Active
 Directory, and pull training, phishing, risk score and mail-security governance data for reports and audits.
 
@@ -12,7 +12,7 @@ Directory, and pull training, phishing, risk score and mail-security governance 
 - Safe by default: `-WhatIf` and `-Confirm` on every change, confirmation for deletes and suspensions,
   secrets kept as `SecureString` and never logged, HTTPS only, automatic retries on rate limits.
 
-Developed and maintained by EmpowSec Corporation. MIT licensed.
+Developed and maintained by empowsec Corporation. MIT licensed.
 
 ## Who is it for?
 
@@ -21,7 +21,7 @@ Developed and maintained by EmpowSec Corporation. MIT licensed.
 | An MSP or reseller managing several client companies | Partner API (`/api/v1/reseller`) | Partner API key (`rsk_...`) or partner OAuth client |
 | An IT team managing one organization | Company API (`/api/v1/company`) | Company API key (`csk_...`) or company OAuth client |
 
-API access must be part of your EmpowSec plan; otherwise every call answers `403 API_NOT_INCLUDED`.
+API access must be part of your empowsec plan; otherwise every call answers `403 API_NOT_INCLUDED`.
 
 ## Install
 
@@ -43,7 +43,7 @@ To load a GitHub copy automatically, copy the `EmpowSec` folder into a folder of
 
 ## Authentication
 
-Create the credential in the EmpowSec app:
+Create the credential in the empowsec app:
 
 - Partner API: partner portal > API Access (API Keys / OAuth). A Partner Admin creates it.
 - Company API: company settings > API. A Company Admin (or someone allowed to manage settings) creates it.
@@ -53,7 +53,7 @@ a secret store, not in scripts.
 
 ```powershell
 # API key, typed or from a secret store (Microsoft.PowerShell.SecretManagement)
-Connect-EmpowSec -ApiKey (Read-Host -AsSecureString -Prompt 'EmpowSec API key')
+Connect-EmpowSec -ApiKey (Read-Host -AsSecureString -Prompt 'empowsec API key')
 Connect-EmpowSec -ApiKey (Get-Secret -Name EmpowSecApiKey)
 
 # OAuth client (client credentials). The access token is renewed automatically.
@@ -358,7 +358,7 @@ certificates are always validated.
 | `401 UNAUTHORIZED` | The key or token is wrong, revoked or expired, or belongs to the other API. | Check the credential in the app and connect again. OAuth tokens are renewed automatically once. |
 | `401 invalid_client` | Wrong OAuth client ID or secret, or the client is inactive. | Check the client; regenerate the secret if needed. |
 | `403 FORBIDDEN` "Missing required scope: x" | The credential lacks the scope. | Add the scope to the key or OAuth client (see `$_.ErrorDetails.RecommendedAction`). |
-| `403 API_NOT_INCLUDED` | API access is not part of the plan. | Contact your EmpowSec administrator or partner. |
+| `403 API_NOT_INCLUDED` | API access is not part of the plan. | Contact your empowsec administrator or partner. |
 | `403` on governance cmdlets | The company does not have mail security, or the credential lacks the governance scope. | Governance data needs the mail security capability; managing SIEM connectors needs `governance.siem:write`. |
 | `422 SIEM_CONNECTOR_LIMIT_REACHED` | The organization already has 10 SIEM connectors. | Remove one with `Remove-EmpowSecSiemConnector` first. |
 | `CredentialRequired` | `Set-EmpowSecSiemConnector -EndpointUrl` without the saved credential. | Give `-Token` (Splunk, Elastic) or `-AuthorizationHeader` with the new address. |
@@ -382,7 +382,7 @@ certificates are always validated.
 ./tools/Get-OperationTable.ps1    # print the table above from the operation registry
 ```
 
-The tests never call an EmpowSec server: the HTTP transport is replaced by a mock that answers with the
+The tests never call an empowsec server: the HTTP transport is replaced by a mock that answers with the
 examples of `spec/empowsec-api.json`, and the transport itself is tested against a local listener on
 127.0.0.1. They run on Pester 5 (CI) and on the Pester 3.4 that ships with Windows PowerShell 5.1.
 
@@ -401,7 +401,7 @@ Releases are published by the [publish workflow](.github/workflows/publish.yml) 
    `PSGALLERY_API_KEY` secret of the `psgallery` environment (it only accepts `v*` tags) and creates the
    GitHub release.
 
-The API key belongs to the EmpowSec Corporation Gallery account, may only push the `EmpowSec` package and
+The API key belongs to the empowsec Corporation Gallery account, may only push the `EmpowSec` package and
 expires after a year; renew it there and update the secret. Never commit it.
 
 ## Security
@@ -411,5 +411,5 @@ them.
 
 ## License
 
-MIT. Copyright (c) 2026 EmpowSec Corporation. See [LICENSE](LICENSE). Use of the EmpowSec API itself is
-governed by the [EmpowSec Terms of Service](https://www.empowsec.com/en/terms).
+MIT. Copyright (c) 2026 empowsec Corporation. See [LICENSE](LICENSE). Use of the empowsec API itself is
+governed by the [empowsec Terms of Service](https://www.empowsec.com/en/terms).

@@ -578,7 +578,7 @@ function Test-EmpowSecSiemConnector {
         (also as Passed), status (the endpoint's HTTP status, $null when nothing was sent or nothing
         answered), body, error and error_code:
           (null)        passed
-          NOT_SENT      EmpowSec refused to send (address missing, not public HTTPS, private or internal)
+          NOT_SENT      empowsec refused to send (address missing, not public HTTPS, private or internal)
           NO_RESPONSE   the endpoint could not be reached
           HTTP_ERROR    the endpoint answered outside 2xx
         A passing test also ends the connector's wait after failures and sends waiting events right away.

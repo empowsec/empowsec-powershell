@@ -64,7 +64,7 @@ function ConvertTo-EmpowSecUtcDateTime {
 function ConvertTo-EmpowSecOutput {
     <#
     .SYNOPSIS
-        Gives an API object its EmpowSec type name (for formatting and filtering), turns its top-level
+        Gives an API object its empowsec type name (for formatting and filtering), turns its top-level
         timestamps (properties ending in _at) into UTC DateTime values and adds extra properties.
     #>
     [CmdletBinding()]

@@ -1,4 +1,4 @@
-# PSScriptAnalyzer settings for the EmpowSec module (run by tools/Invoke-Tests.ps1 and CI).
+# PSScriptAnalyzer settings for the empowsec module (run by tools/Invoke-Tests.ps1 and CI).
 @{
     Severity     = @('Error', 'Warning')
     ExcludeRules = @()

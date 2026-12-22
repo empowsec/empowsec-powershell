@@ -196,7 +196,7 @@ function New-EmpowSecCompany {
                 Name = 'name'; ContactEmail = 'contact_email'; Phone = 'phone'; Website = 'website'; Industry = 'industry'
                 SeatLimit = 'seat_limit'; SeatLimitType = 'seat_limit_type'
             })
-        if (-not $PSCmdlet.ShouldProcess($Name, 'Create EmpowSec company')) { return }
+        if (-not $PSCmdlet.ShouldProcess($Name, 'Create empowsec company')) { return }
 
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'partnerCreateCompany' -Body $body
         if ($null -ne $response) {
@@ -362,7 +362,7 @@ function Remove-EmpowSecCompany {
     }
 
     process {
-        if (-not $PSCmdlet.ShouldProcess("company $Id", 'Delete EmpowSec company')) { return }
+        if (-not $PSCmdlet.ShouldProcess("company $Id", 'Delete empowsec company')) { return }
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'partnerDeleteCompany' -PathParameter @{ company = $Id }
         if ($null -ne $response) { Write-Verbose $response.message }
     }
@@ -420,7 +420,7 @@ function Suspend-EmpowSecCompany {
     }
 
     process {
-        if (-not $PSCmdlet.ShouldProcess("company $Id", 'Suspend EmpowSec company')) { return }
+        if (-not $PSCmdlet.ShouldProcess("company $Id", 'Suspend empowsec company')) { return }
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'partnerSuspendCompany' -PathParameter @{ company = $Id } -Body ([ordered]@{ reason = $Reason })
         if ($null -ne $response) {
             Write-Verbose $response.message
@@ -470,7 +470,7 @@ function Resume-EmpowSecCompany {
     )
 
     process {
-        if (-not $PSCmdlet.ShouldProcess("company $Id", 'Lift the suspension of EmpowSec company')) { return }
+        if (-not $PSCmdlet.ShouldProcess("company $Id", 'Lift the suspension of empowsec company')) { return }
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'partnerUnsuspendCompany' -PathParameter @{ company = $Id }
         if ($null -ne $response) {
             Write-Verbose $response.message

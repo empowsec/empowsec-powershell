@@ -16,12 +16,12 @@ Describe 'Module conventions' {
         Get-Module -Name EmpowSec | Remove-Module -Force
     }
 
-    It 'has the manifest data of EmpowSec Corporation' {
+    It 'has the manifest data of empowsec Corporation' {
         Assert-Equal 'EmpowSec' $manifest.Name
-        Assert-Equal '0.1.0' ([string] $manifest.Version)
-        Assert-Equal 'EmpowSec Corporation' $manifest.Author
-        Assert-Equal 'EmpowSec Corporation' $manifest.CompanyName
-        Assert-Equal '(c) 2026 EmpowSec Corporation. MIT License.' $manifest.Copyright
+        Assert-Equal '0.1.1' ([string] $manifest.Version)
+        Assert-Equal 'empowsec Corporation' $manifest.Author
+        Assert-Equal 'empowsec Corporation' $manifest.CompanyName
+        Assert-Equal '(c) 2026 empowsec Corporation. MIT License.' $manifest.Copyright
         Assert-Equal '5.1' ([string] $manifest.PowerShellVersion)
         Assert-Equal @('Desktop', 'Core') @($manifest.CompatiblePSEditions)
         Assert-Equal 'https://github.com/empowsec/empowsec-powershell' ([string] $manifest.ProjectUri)

@@ -1,7 +1,7 @@
 # Behaviour of the cmdlets against the offline mock: authentication, requests, paging, errors, retries,
 # ShouldProcess, request bodies, output objects and the bulk import.
 
-Describe 'EmpowSec module behaviour' {
+Describe 'empowsec module behaviour' {
     BeforeAll {
         . (Join-Path $PSScriptRoot 'TestHelpers.ps1')
         Import-EmpowSecTestModule
@@ -52,7 +52,7 @@ Describe 'EmpowSec module behaviour' {
             $request = @(Get-EmpowSecMockRequest)[0]
             Assert-Equal "Bearer $companyKey" $request.Headers['Authorization']
             Assert-Equal 'application/json' $request.Headers['Accept']
-            Assert-Match '^EmpowSec-PowerShell/0\.1\.0 PowerShell/' $request.Headers['User-Agent']
+            Assert-Match '^EmpowSec-PowerShell/0\.1\.1 PowerShell/' $request.Headers['User-Agent']
 
             Disconnect-EmpowSec
             Connect-EmpowSecTest -Api Partner
@@ -320,7 +320,7 @@ Describe 'EmpowSec module behaviour' {
             Assert-Equal 'GET' $record.TargetObject.Method
             Assert-Equal 'FORBIDDEN' $record.Exception.Data['EmpowSec.ErrorCode']
             Assert-Match "scope 'users:read'" $record.ErrorDetails.RecommendedAction
-            Assert-Match 'EmpowSec API error FORBIDDEN \(HTTP 403\): Missing required scope: users:read' $record.ToString()
+            Assert-Match 'empowsec API error FORBIDDEN \(HTTP 403\): Missing required scope: users:read' $record.ToString()
         }
 
         It 'throws with -ErrorAction Stop' {

@@ -1,8 +1,8 @@
-# EmpowSec PowerShell module: cmdlets for the EmpowSec Partner API and Company API.
-# Copyright (c) 2026 EmpowSec Corporation. MIT License.
+# empowsec PowerShell module: cmdlets for the empowsec Partner API and Company API.
+# Copyright (c) 2026 empowsec Corporation. MIT License.
 
 $script:EmpowSecModuleVersion = [string] $ExecutionContext.SessionState.Module.Version
-if ([string]::IsNullOrEmpty($script:EmpowSecModuleVersion) -or $script:EmpowSecModuleVersion -eq '0.0') { $script:EmpowSecModuleVersion = '0.1.0' }
+if ([string]::IsNullOrEmpty($script:EmpowSecModuleVersion) -or $script:EmpowSecModuleVersion -eq '0.0') { $script:EmpowSecModuleVersion = '0.1.1' }
 
 # HttpClient lives in System.Net.Http, which Windows PowerShell 5.1 does not load by default.
 Add-Type -AssemblyName System.Net.Http

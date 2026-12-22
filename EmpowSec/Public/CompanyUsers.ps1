@@ -205,7 +205,7 @@ function New-EmpowSecUser {
                 Name = 'name'; Email = 'email'; Password = 'password'; Role = 'role'; JobTitle = 'job_title'; Department = 'department'
                 OfficeLocation = 'office_location'; Active = 'is_active'; SendInvite = 'send_invite'
             })
-        if (-not $PSCmdlet.ShouldProcess($Email, 'Create EmpowSec user')) { return }
+        if (-not $PSCmdlet.ShouldProcess($Email, 'Create empowsec user')) { return }
 
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'companyCreateUser' -Body $body
         $body = $null
@@ -305,7 +305,7 @@ function Import-EmpowSecUser {
             $emails = @($batch | ForEach-Object { $_['email'] })
             $preview = ($emails | Select-Object -First 3) -join ', '
             if ($emails.Count -gt 3) { $preview = $preview + ', ...' }
-            if (-not $PSCmdlet.ShouldProcess("batch $currentBatch ($($emails.Count) users: $preview)", 'Create EmpowSec users in bulk')) { return }
+            if (-not $PSCmdlet.ShouldProcess("batch $currentBatch ($($emails.Count) users: $preview)", 'Create empowsec users in bulk')) { return }
 
             $body = [ordered]@{ users = $batch }
             if ($SendInvite) { $body['send_invite'] = $true }
@@ -552,7 +552,7 @@ function Remove-EmpowSecUser {
     }
 
     process {
-        if (-not $PSCmdlet.ShouldProcess("user $Id", 'Remove user from the EmpowSec company')) { return }
+        if (-not $PSCmdlet.ShouldProcess("user $Id", 'Remove user from the empowsec company')) { return }
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'companyRemoveUser' -PathParameter @{ user = $Id }
         if ($null -ne $response) { Write-Verbose $response.message }
     }

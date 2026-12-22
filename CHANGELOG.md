@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-22
+
+### Changed
+
+- Brand name written as empowsec.
+
 ## [0.1.0] - 2026-12-18
 
 ### Added
@@ -28,4 +34,5 @@ All notable changes to this project are documented here. The format follows
   table views, API error codes in error records, retries on 429/5xx honouring `Retry-After`.
 - Offline Pester tests including a parity test against the OpenAPI description.
 
+[0.1.1]: https://github.com/empowsec/empowsec-powershell/releases/tag/v0.1.1
 [0.1.0]: https://github.com/empowsec/empowsec-powershell/releases/tag/v0.1.0

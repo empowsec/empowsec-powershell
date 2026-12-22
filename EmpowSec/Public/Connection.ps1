@@ -1,10 +1,10 @@
 function Connect-EmpowSec {
     <#
     .SYNOPSIS
-        Connects the session to the EmpowSec Partner API or Company API.
+        Connects the session to the empowsec Partner API or Company API.
 
     .DESCRIPTION
-        Stores the credential for the other EmpowSec cmdlets in this session. Two kinds of credential work
+        Stores the credential for the other empowsec cmdlets in this session. Two kinds of credential work
         with both APIs:
 
         - An API key: partner keys start with rsk_, company keys with csk_. The API is taken from the prefix.
@@ -59,7 +59,7 @@ function Connect-EmpowSec {
         Returns the connection (Get-EmpowSecConnection).
 
     .EXAMPLE
-        $key = Read-Host -AsSecureString -Prompt 'EmpowSec API key'
+        $key = Read-Host -AsSecureString -Prompt 'empowsec API key'
         Connect-EmpowSec -ApiKey $key
 
         Connects with an API key. The API (Partner or Company) is taken from the key prefix.
@@ -241,7 +241,7 @@ function Connect-EmpowSec {
         Write-Verbose ('Replacing the connection to the {0} API.' -f $script:EmpowSecConnection.Api)
     }
     $script:EmpowSecConnection = $connection
-    Write-Verbose ('Connected to the EmpowSec {0} API at {1} ({2}).' -f $connection.Api, $connection.BaseUri, $connection.AuthMethod)
+    Write-Verbose ('Connected to the empowsec {0} API at {1} ({2}).' -f $connection.Api, $connection.BaseUri, $connection.AuthMethod)
 
     if ($PassThru) { Get-EmpowSecConnection }
 }
@@ -249,11 +249,11 @@ function Connect-EmpowSec {
 function Disconnect-EmpowSec {
     <#
     .SYNOPSIS
-        Removes the EmpowSec connection of this session.
+        Removes the empowsec connection of this session.
 
     .DESCRIPTION
         Forgets the API key, the OAuth client secret and the access token of the current connection. The
-        credentials themselves stay valid; revoke them in the EmpowSec app if needed.
+        credentials themselves stay valid; revoke them in the empowsec app if needed.
 
     .EXAMPLE
         Disconnect-EmpowSec
@@ -281,13 +281,13 @@ function Disconnect-EmpowSec {
         $script:EmpowSecHttpClient.Dispose()
         $script:EmpowSecHttpClient = $null
     }
-    Write-Verbose 'Disconnected from the EmpowSec API.'
+    Write-Verbose 'Disconnected from the empowsec API.'
 }
 
 function Get-EmpowSecConnection {
     <#
     .SYNOPSIS
-        Shows the current EmpowSec connection (without secrets).
+        Shows the current empowsec connection (without secrets).
 
     .DESCRIPTION
         Returns the API, base URL, authentication method, OAuth client ID, granted scopes, token expiry and

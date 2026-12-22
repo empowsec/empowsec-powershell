@@ -111,7 +111,7 @@ Describe 'HTTP transport' {
         Assert-Match '^GET /api/v1/company/users\?search=jurgen&page=1 HTTP/1\.1' $head
         Assert-Match "(?m)^Authorization: Bearer $key" $head
         Assert-Match '(?m)^Accept: application/json' $head
-        Assert-Match '(?m)^User-Agent: EmpowSec-PowerShell/0\.1\.0' $head
+        Assert-Match '(?m)^User-Agent: EmpowSec-PowerShell/0\.1\.1' $head
     }
 
     It 'sends a UTF-8 JSON body' {

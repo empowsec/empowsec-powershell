@@ -3,6 +3,6 @@ contact_links:
   - name: Security vulnerability
     url: mailto:support@empowsec.com
     about: Report vulnerabilities privately by e-mail, never in a public issue.
-  - name: EmpowSec API documentation
+  - name: empowsec API documentation
     url: https://app.empowsec.com/docs
     about: Authentication, scopes, rate limits and error codes.

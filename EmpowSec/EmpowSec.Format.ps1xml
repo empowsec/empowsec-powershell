@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Default table views of the EmpowSec module. Copyright (c) 2026 EmpowSec Corporation. MIT License. -->
+<!-- Default table views of the empowsec module. Copyright (c) 2026 empowsec Corporation. MIT License. -->
 <Configuration>
   <ViewDefinitions>
     <View>

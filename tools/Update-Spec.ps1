@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Refreshes spec/ from the public EmpowSec OpenAPI description.
+    Refreshes spec/ from the public empowsec OpenAPI description.
 
 .DESCRIPTION
     Downloads https://app.empowsec.com/docs/api/openapi.yaml and openapi.json (or another base URL) into

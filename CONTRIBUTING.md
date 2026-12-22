@@ -1,12 +1,12 @@
 # Contributing
 
-Thank you for helping to improve the EmpowSec PowerShell module. Issues and pull requests are welcome.
+Thank you for helping to improve the empowsec PowerShell module. Issues and pull requests are welcome.
 
 ## Before you start
 
 - Security problems: do not open an issue; see [SECURITY.md](SECURITY.md).
 - For larger changes, open an issue first to agree on the approach.
-- The module covers the public EmpowSec API as described in
+- The module covers the public empowsec API as described in
   [the OpenAPI description](https://app.empowsec.com/docs/api/openapi.yaml). Only operations in that
   description can be added.
 
@@ -21,7 +21,7 @@ Thank you for helping to improve the EmpowSec PowerShell module. Issues and pull
 ./tools/Invoke-Tests.ps1
 ```
 
-The tests run offline. They never call an EmpowSec server and need no credentials: the HTTP transport is
+The tests run offline. They never call an empowsec server and need no credentials: the HTTP transport is
 replaced by a mock that answers with the examples in `spec/empowsec-api.json`, and the transport itself is
 tested against a listener on 127.0.0.1. Please keep it that way.
 

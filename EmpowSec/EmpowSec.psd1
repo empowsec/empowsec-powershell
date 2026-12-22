@@ -1,12 +1,12 @@
 @{
     RootModule           = 'EmpowSec.psm1'
-    ModuleVersion        = '0.1.0'
+    ModuleVersion        = '0.1.1'
     CompatiblePSEditions = @('Desktop', 'Core')
     GUID                 = '7482d883-19f5-4b5f-89dc-ee12d40e081d'
-    Author               = 'EmpowSec Corporation'
-    CompanyName          = 'EmpowSec Corporation'
-    Copyright            = '(c) 2026 EmpowSec Corporation. MIT License.'
-    Description          = 'Cmdlets for the EmpowSec Partner API and Company API: manage client companies, seats and users, import users in bulk, pull training, phishing, risk score and mail-security governance reports, manage SIEM connectors and download evidence exports. For IT administrators and MSPs. Works on Windows PowerShell 5.1 and PowerShell 7 on Windows, Linux and macOS.'
+    Author               = 'empowsec Corporation'
+    CompanyName          = 'empowsec Corporation'
+    Copyright            = '(c) 2026 empowsec Corporation. MIT License.'
+    Description          = 'Cmdlets for the empowsec Partner API and Company API: manage client companies, seats and users, import users in bulk, pull training, phishing, risk score and mail-security governance reports, manage SIEM connectors and download evidence exports. For IT administrators and MSPs. Works on Windows PowerShell 5.1 and PowerShell 7 on Windows, Linux and macOS.'
     PowerShellVersion    = '5.1'
     FormatsToProcess     = @('EmpowSec.Format.ps1xml')
     FunctionsToExport    = @(

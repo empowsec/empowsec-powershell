@@ -210,7 +210,7 @@ function New-EmpowSecCompanyUser {
         $body = ConvertTo-EmpowSecRequestMap -BoundParameters $values -NullableField 'job_title', 'department' -FieldMap ([ordered]@{
                 Name = 'name'; Email = 'email'; Password = 'password'; Role = 'role'; JobTitle = 'job_title'; Department = 'department'; Active = 'is_active'
             })
-        if (-not $PSCmdlet.ShouldProcess("$Email in company $CompanyId", 'Create EmpowSec user')) { return }
+        if (-not $PSCmdlet.ShouldProcess("$Email in company $CompanyId", 'Create empowsec user')) { return }
 
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'partnerCreateUser' -PathParameter @{ company = $CompanyId } -Body $body
         $body = $null
@@ -393,7 +393,7 @@ function Remove-EmpowSecCompanyUser {
     }
 
     process {
-        if (-not $PSCmdlet.ShouldProcess("user $Id in company $CompanyId", 'Remove user from EmpowSec company')) { return }
+        if (-not $PSCmdlet.ShouldProcess("user $Id in company $CompanyId", 'Remove user from empowsec company')) { return }
         $response = Invoke-EmpowSecOperation -Cmdlet $PSCmdlet -OperationId 'partnerRemoveUser' -PathParameter ([ordered]@{ company = $CompanyId; user = $Id })
         if ($null -ne $response) { Write-Verbose $response.message }
     }
